@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -840,7 +839,6 @@
     }
 
     function renderShelves(items) {
-        // Flash Deals (items with MRP > price)
         const deals = items.map((it, idx) => ({
             it, idx,
             pct: (it.mrp > it.price) ? Math.round(((it.mrp - it.price) / it.mrp) * 100) : 0
@@ -866,7 +864,6 @@
             `).join('');
         } else fWrap.style.display = 'none';
 
-        // Budget Store (<= ₹99)
         const budget = items.map((it, idx) => ({ it, idx })).filter(x => x.it.price <= 99 && x.it.stock > 0).slice(0, 8);
         const bWrap = document.getElementById('budgetShelfWrap');
         if (storeData.showBudgetShelf !== false && budget.length > 0 && activeCategory === 'सभी' && !(document.getElementById('storeSearch').value || '').trim()) {
@@ -897,7 +894,6 @@
         if (clrBtn) clrBtn.style.display = (document.getElementById('storeSearch').value || '').length > 0 ? 'inline-flex' : 'none';
         const dynCats = ['सभी', ...new Set([...(Array.isArray(storeData.categories) && storeData.categories.length > 0 ? storeData.categories : CATEGORIES.filter(c => c !== 'सभी')), ...items.map(i => i.category || 'अन्य')])];
 
-        // Visual Category Circles
         document.getElementById('catCircleBar').innerHTML = dynCats.map(c => `
             <div class="cat-circle-item ${c === activeCategory ? 'active' : ''}" data-cat="${escapeHtml(c)}">
                 <div class="cat-circle-ico">${c === 'सभी' ? '🛒' : catEmoji(c)}</div>
@@ -905,7 +901,6 @@
             </div>
         `).join('');
 
-        // Category Tab Grid
         document.getElementById('categoryTileGrid').innerHTML = dynCats.filter(c => c !== 'सभी').map(c => {
             const cnt = items.filter(it => (it.category || 'अन्य') === c).length;
             return `
@@ -918,7 +913,6 @@
 
         renderShelves(items);
 
-        // Sort & Filter Main Grid
         const q = (document.getElementById('storeSearch').value || '').trim().toLowerCase();
         let filtered = items.map((item, idx) => ({ item, idx })).filter(({ item }) => {
             if (activeCategory !== 'सभी' && (item.category || 'अन्य') !== activeCategory) return false;
@@ -937,7 +931,6 @@
         if (filtered.length === 0) { grid.innerHTML = ''; empty.style.display = 'block'; }
         else { empty.style.display = 'none'; grid.innerHTML = filtered.map(({ item, idx }) => renderProductCard(item, idx)).join(''); }
 
-        // Wishlist Tab
         const wishItems = items.map((item, idx) => ({ item, idx })).filter(({ item }) => wishlist.includes(item.name));
         document.getElementById('wishlistGrid').innerHTML = wishItems.map(({ item, idx }) => renderProductCard(item, idx)).join('');
         document.getElementById('wishlistEmpty').style.display = wishItems.length === 0 ? 'block' : 'none';
@@ -1170,7 +1163,6 @@
         }).join('');
     }
 
-    // Event delegation for products (works across Home, Shelves, and Wishlist!)
     function handleProductClick(e) {
         const w = e.target.closest('[data-wish]');
         if (w) {
@@ -1203,7 +1195,6 @@
         document.getElementById(id).addEventListener('click', handleProductClick);
     });
 
-    // Navigation, Categories & Sort
     document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
     document.getElementById('storeSearch').addEventListener('input', renderStore);
     document.getElementById('catCircleBar').addEventListener('click', e => {
@@ -1222,7 +1213,6 @@
         renderStore();
     });
 
-    // Product Detail Add & Share
     document.getElementById('btnDetAdd').addEventListener('click', () => {
         if (detailItemIdx === null) return;
         document.getElementById('productDetailModal').classList.remove('open');
@@ -1235,7 +1225,6 @@
         window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
     });
 
-    // Weight Modal
     document.getElementById('weightPresets').addEventListener('click', e => {
         const b = e.target.closest('[data-g]');
         if (b) { document.getElementById('weightInput').value = b.dataset.g; updateWeightPreview(); }
@@ -1256,7 +1245,6 @@
         saveCart();
     });
 
-    // Customer Login / Profile + PIN
     function openLoginModal() {
         document.getElementById('profName').value = customerProfile.name || '';
         document.getElementById('profPhone').value = customerProfile.phone || '';
@@ -1285,7 +1273,6 @@
         showToast('लॉगआउट हो गया');
     });
 
-    // Cart, Coupon & Order Placement (with 15s anti-spam rate limit)
     document.getElementById('btnOpenCart').addEventListener('click', () => {
         const resSync = syncCartWithCatalog();
         if (resSync.stockIssue) showToast(resSync.stockIssue);
@@ -1547,13 +1534,13 @@
             dateTime: new Date().toLocaleDateString('hi-IN') + ' ' + new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })
         };
 
-        let sentCloud = false;
+        let sentCloud = false, cloudErrMsg = '';
         if (window._storeFirebase && window._storeFirebase.placeOrder) {
             try {
                 const docId = await window._storeFirebase.placeOrder(shopCloudId, orderObj);
                 if (docId) orderObj.id = docId;
                 sentCloud = true;
-            } catch (e) {}
+            } catch (e) { cloudErrMsg = (e && (e.code || e.message)) || 'cloud-error'; }
         }
 
         try {
@@ -1580,13 +1567,15 @@
             : `https://wa.me/?text=${encodeURIComponent(waTxt)}`;
 
         const box = document.getElementById('orderSuccessBox');
+        const cloudWarnHtml = (!sentCloud && cloudErrMsg) ? `<div style="margin-top:6px; padding:6px 8px; background:#fef2f2; color:#dc2626; border-radius:8px; font-size:11.5px; font-weight:700;">⚠️ क्लाउड पर ऑर्डर नहीं पहुंच पाया (${escapeHtml(cloudErrMsg)}) — कृपया नीचे WhatsApp से भेजें।</div>` : '';
         box.style.display = 'block';
         const pendMsg = payMode === 'upi'
             ? '🟡 आपका ऑर्डर व UPI UTR भेज दिया गया है! दुकानदार पेमेंट चेक करके कन्फर्म करेंगे।'
             : '🕒 आपका ऑर्डर दुकान पर भेज दिया गया है! दुकानदार की मंजूरी के बाद यह कन्फर्म होगा।';
         box.innerHTML = `
-            <b>${pendMsg}</b> (${sentCloud ? 'दुकान के एडमिन POS पर पहुँच गया ✓' : 'लोकल सेव्ड ✓'})<br>
+            <b>${pendMsg}</b> (${sentCloud ? 'दुकान के एडमिन POS पर पहुँच गया ✓' : 'लोकल सेव्ड ⚠️'})<br>
             <span style="font-size:12px;">राशि: <b>₹${t.finalTotal.toFixed(2)}</b> • नीचे "📦 ऑर्डर" टैब में लाइव ट्रैकिंग देखें।</span>
+            ${cloudWarnHtml}
             <div style="margin-top:8px;">
                 <a href="${waUrl}" target="_blank" rel="noopener noreferrer" style="display:block; text-align:center; background:#25D366; color:#fff; padding:9px; border-radius:9px; font-weight:800; text-decoration:none;">💬 WhatsApp पर ऑर्डर भेजें</a>
             </div>
