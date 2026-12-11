@@ -1752,6 +1752,7 @@
             loginBtn.style.display = "none";
             signupBtn.style.display = "none";
             formWrap.style.display = "none";
+            if (typeof startRealtimeSync === "function" && !unsubscribeOrders) startRealtimeSync();
         } else {
             badge.textContent = "लॉगिन नहीं";
             badge.className = "pill offline";
@@ -2158,7 +2159,23 @@
             lastLocalSaveTs = Date.now();
             await window._firebaseBridge.save(shopCloudId, buildFullPayload());
             if (window._firebaseBridge.savePublicCatalog) {
-                await window._firebaseBridge.savePublicCatalog(shopCloudId, buildPublicCatalogPayload());
+                const pubPayload = buildPublicCatalogPayload();
+                if (window.crypto && window.crypto.subtle) {
+                    const sCoupons = {};
+                    for (const c of couponsList.filter(x => x.active)) {
+                        const sh = await sha256Token('coupon', String(c.code || '').toUpperCase());
+                        if (sh) sCoupons[sh] = { discount: Number(c.discount) || 0, minOrder: Number(c.minOrder) || 0, active: true };
+                    }
+                    if (Object.keys(sCoupons).length > 0) pubPayload.couponsHashes = sCoupons;
+                    const sUdhar = {};
+                    for (const [ph, info] of Object.entries(approvedUdharPhones || {})) {
+                        const cleanPh = normalizePhone(ph);
+                        const sh = await sha256Token('udhar', cleanPh);
+                        if (sh) sUdhar[sh] = { limit: Number((info && info.limit) || (udharBook[cleanPh] && udharBook[cleanPh].limit) || 0), due: Number((udharBook[cleanPh] && udharBook[cleanPh].due) || 0) };
+                    }
+                    if (Object.keys(sUdhar).length > 0) pubPayload.approvedUdharHashes = sUdhar;
+                }
+                await window._firebaseBridge.savePublicCatalog(shopCloudId, pubPayload);
             }
             const tStr = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
             updateCloudBadge("☁️ सेव्ड", true);
@@ -2265,6 +2282,8 @@
                     onlineOrders = list;
                     saveLocalOnly();
                     updateFloatingCart();
+                }, err => {
+                    setCloudFeedback("ऑर्डर सिंक रुका: " + explainFirebaseError(err), true);
                 });
             }
         } catch (e) {}
@@ -4202,6 +4221,7 @@
                     ${ord.utr ? `<div style="font-size:11.5px; color:#1d4ed8; font-weight:700;">💳 UPI UTR/Ref: #${escapeHtml(ord.utr)} (अपने UPI ऐप में चेक करें)</div>` : ""}
                     ${ord.status === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
                     <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')} • कुल: <b>₹${Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
+                    ${(ord.locationUrl && /^https:\/\/(maps\.google\.|www\.google\.com\/maps|maps\.app\.goo\.gl)/.test(String(ord.locationUrl))) ? `<div><a href="${escapeHtml(ord.locationUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:800; text-decoration:none;">🗺️ ग्राहक की लाइव लोकेशन खोलें (Google Maps)</a></div>` : ''}
                     <div style="display:flex; gap:5px; width:100%; flex-wrap:wrap;">
                         ${isPending ? `<button type="button" class="blue" data-ord-status="confirmed" data-ord-idx="${idx}" style="padding:6px 9px; font-size:11.5px;">${ord.payMode === 'upi' ? '✅ पेमेंट कन्फर्म' : '✅ ऑर्डर कन्फर्म'}</button>` : ''}
                         <button type="button" data-ord-bill="${idx}" style="flex:1; padding:6px 10px; font-size:12px;">🧾 बिल बनाएं</button>
@@ -5121,7 +5141,7 @@
     });
     document.getElementById("btnCopyRules").addEventListener("click", () => {
         const ownerEm = (document.getElementById("authEmailInput") && document.getElementById("authEmailInput").value.trim()) || "YOUR_OWNER_EMAIL@gmail.com";
-        const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isOwner() {\n      return request.auth != null && request.auth.token.email == '${ownerEm}' && request.auth.token.email_verified == true;\n    }\n    match /shops/{shopId} {\n      allow read, write: if isOwner();\n    }\n    match /public_catalog/{shopId} {\n      allow read: if true;\n      allow write: if isOwner();\n      match /orders/{orderId} {\n        allow create: if request.auth != null\n          && request.resource.data.customerUid == request.auth.uid\n          && request.resource.data.total is number\n          && request.resource.data.total > 0\n          && request.resource.data.items is list\n          && request.resource.data.items.size() > 0\n          && request.resource.data.customerPhone is string\n          && request.resource.data.customerPhone.size() == 10\n          && request.resource.data.status == 'pending';\n        allow read: if isOwner() || (request.auth != null && resource.data.customerUid == request.auth.uid);\n        allow update: if isOwner() || (request.auth != null && resource.data.customerUid == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && request.resource.data.total == resource.data.total);\n        allow delete: if isOwner();\n      }\n    }\n  }\n}`;
+        const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isOwner() {\n      return request.auth != null && request.auth.token.email == '${ownerEm}';\n    }\n    match /shops/{shopId} {\n      allow read, write: if isOwner();\n    }\n    match /public_catalog/{shopId} {\n      allow read: if true;\n      allow write: if isOwner();\n      match /orders/{orderId} {\n        allow create: if (request.auth == null || request.resource.data.customerUid == request.auth.uid)\n          && request.resource.data.total is number\n          && request.resource.data.total > 0\n          && request.resource.data.items is list\n          && request.resource.data.items.size() > 0\n          && request.resource.data.customerPhone is string\n          && request.resource.data.customerPhone.size() == 10\n          && request.resource.data.status == 'pending';\n        allow read: if isOwner() || (request.auth != null && resource.data.customerUid == request.auth.uid);\n        allow update: if isOwner() || (request.auth != null && resource.data.customerUid == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && request.resource.data.total == resource.data.total);\n        allow delete: if isOwner();\n      }\n    }\n  }\n}`;
         const pre = document.getElementById("rulesPreviewBox");
         pre.textContent = rules;
         pre.style.display = pre.style.display === "block" ? "none" : "block";
@@ -5570,6 +5590,19 @@
     });
 
     renderAll();
+    window.addEventListener("storage", e => {
+        if (e.key === "pos_online_orders" && e.newValue) {
+            try {
+                const list = JSON.parse(e.newValue);
+                if (Array.isArray(list)) {
+                    onlineOrders = list;
+                    updateFloatingCart();
+                    if (document.getElementById("ordersModal").classList.contains("open")) renderOnlineOrdersModal();
+                    showToast("🔔 नया ऑनलाइन ऑर्डर आया है!");
+                }
+            } catch (err) {}
+        }
+    });
     if (ownerPinHash && !gateUnlockedThisSession) openAdminGate();
 
     
@@ -6144,11 +6177,11 @@
                 // Full document replace (no merge:true) so deleted Udhar / deleted items never return as zombies!
                 save: (shopId, payload) => setDoc(doc(db, "shops", shopId || "kirana_shiv_store"), payload),
                 savePublicCatalog: (shopId, payload) => setDoc(doc(db, "public_catalog", shopId || "kirana_shiv_store"), payload),
-                subscribeOrders: (shopId, cb) => {
+                subscribeOrders: (shopId, cb, onErr) => {
                     const q = query(collection(db, "public_catalog", shopId || "kirana_shiv_store", "orders"), orderBy("createdAtMs", "desc"), limit(50));
                     return onSnapshot(q, snap => {
                         cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-                    }, () => {});
+                    }, err => { if (onErr) onErr(err); });
                 },
                 updateOrderStatus: (shopId, orderId, status) => updateDoc(doc(db, "public_catalog", shopId || "kirana_shiv_store", "orders", orderId), { status }),
                 pull: async (shopId) => {
