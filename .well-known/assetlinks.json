@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.himanshu_sharma_123.twa",
+        "sha256_cert_fingerprints": ["28:2F:3A:C3:9D:10:48:F8:D7:C0:7E:36:61:E0:E3:4A:7A:04:0E:32:78:B6:36:BF:46:33:BE:DB:C8:52:11:77"]
+      }
+    }]
