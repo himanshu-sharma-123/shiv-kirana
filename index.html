@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -200,7 +201,11 @@
         .deliv-track { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 6px; }
         .deliv-fill { height: 100%; background: var(--brand); border-radius: 999px; transition: width 0.25s; }
 
-        .track-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; margin: 8px 0 4px; }
+        .tag-badge {
+            position: absolute; bottom: 6px; right: 6px; background: #2563eb; color: #fff;
+            font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+        }
+        .track-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; margin: 8px 0 4px; }
         .track-step { text-align: center; font-size: 10px; font-weight: 700; color: #94a3b8; }
         .track-step .dot {
             width: 18px; height: 18px; border-radius: 999px; background: #e2e8f0; color: #fff;
@@ -210,9 +215,20 @@
         .track-step.done .dot { background: var(--brand); }
 
         .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 3000; display: none; max-width: 92%; text-align: center; }
+        .nav-tab { position: relative; }
+        .nav-badge {
+            position: absolute; top: 4px; right: 22%; background: #dc2626; color: #fff;
+            font-size: 9.5px; font-weight: 800; min-width: 16px; height: 16px; padding: 0 4px;
+            border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+        }
         body.dark-mode { --bg: #0b1120; --surface: #111827; --text: #f1f5f9; --muted: #94a3b8; --border: #1e293b; --brand-light: #064e3b; }
-        body.dark-mode .store-header, body.dark-mode .bottom-nav, body.dark-mode .modal-content, body.dark-mode .prod-card, body.dark-mode .deal-mini, body.dark-mode .cat-tile-card, body.dark-mode .empty-state { background: var(--surface); color: var(--text); border-color: var(--border); }
-        body.dark-mode input, body.dark-mode select { background: #1e293b; color: #f1f5f9; border-color: #334155; }
+        body.dark-mode .store-header, body.dark-mode .bottom-nav, body.dark-mode .modal-content, body.dark-mode .prod-card, body.dark-mode .deal-mini, body.dark-mode .cat-tile-card, body.dark-mode .empty-state, body.dark-mode .card { background: var(--surface); color: var(--text); border-color: var(--border); }
+        body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background: #1e293b; color: #f1f5f9; border-color: #334155; }
+        body.dark-mode .sort-chip, body.dark-mode .cat-circle-ico, body.dark-mode button.outline, body.dark-mode .weight-presets button { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+        body.dark-mode .sort-chip.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+        body.dark-mode .cat-circle-lbl, body.dark-mode .field-lbl, body.dark-mode #delivProgressMsg { color: #e2e8f0; }
+        body.dark-mode .deliv-bar-box, body.dark-mode #cartSummaryBox, body.dark-mode #profHomeLocBox, body.dark-mode #detImgWrap, body.dark-mode .prod-img-box { background: #1e293b !important; border-color: #334155 !important; }
+        body.dark-mode .list-row { border-bottom-color: #1e293b; }
         body.dark-mode #storeMetaStrip, body.dark-mode #areaCheckWrap { background: var(--surface) !important; border-color: var(--border) !important; }
         @media print { body * { visibility: hidden; } #invoiceModal, #invoiceModal * { visibility: visible; } #invoiceModal { position: absolute; left: 0; top: 0; background: #fff !important; } #btnPrintInvoice, [data-close="invoiceModal"] { display: none !important; } }
         .empty-state { padding: 28px 14px; text-align: center; color: var(--muted); font-size: 13.5px; background: #fff; border-radius: 14px; border: 1px solid var(--border); }
@@ -232,6 +248,7 @@
             </div>
         </div>
         <div class="header-actions">
+            <button id="btnLangToggle" type="button" class="pill" style="background:#f1f5f9; color:#334155; cursor:pointer;" title="भाषा बदलें">🌐 EN</button>
             <button id="btnStoreDarkMode" type="button" class="pill" style="background:#f1f5f9; color:#334155; cursor:pointer;" title="डार्क / लाइट मोड">🌙</button>
             <button id="btnInstallApp" type="button" class="pill" style="display:none;">📲 ऐप</button>
             <button id="btnCustomerLogin" type="button" class="pill guest">👤 लॉगिन</button>
@@ -243,6 +260,7 @@
 <main class="store-main">
     <!-- TAB 1: HOME (MEESHO DISCOVERY + DEALS + CATALOG) -->
     <section id="tab-home" class="tab-view active">
+        <div id="homeClosedBanner" style="display:none; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; border-radius:12px; padding:9px 12px; font-size:12.5px; font-weight:800; margin-bottom:10px; text-align:center;">🔴 अभी दुकान बंद है — आप सामान देख सकते हैं, लेकिन ऑर्डर दुकान खुलने पर ही लिए जाएंगे।</div>
         <div id="storeMetaStrip" style="display:none; font-size:11.5px; color:var(--muted); background:#fff; border:1px solid var(--border); border-radius:10px; padding:7px 10px; margin-bottom:10px; gap:10px; flex-wrap:wrap; align-items:center;"></div>
         <div id="areaCheckWrap" style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:10px;">
             <div style="display:flex; gap:6px; align-items:center;">
@@ -282,8 +300,14 @@
         </div>
 
         <div class="mb-10" style="position:relative; display:flex; align-items:center;">
-            <input type="text" id="storeSearch" placeholder="🔍 सामान का नाम खोजें (जैसे दूध, चीनी, दाल)..." style="padding-right:34px;">
-            <button id="btnClearSearch" type="button" class="outline" style="display:none; position:absolute; right:6px; padding:3px 8px; font-size:11px; border:none;">✕</button>
+            <input type="text" id="storeSearch" placeholder="🔍 सामान का नाम खोजें (जैसे दूध, चीनी, दाल)..." style="padding-right:68px;">
+            <button id="btnClearSearch" type="button" class="outline" style="display:none; position:absolute; right:36px; padding:3px 7px; font-size:11px; border:none;">✕</button>
+            <button id="btnVoiceSearch" type="button" class="outline" title="बोलकर खोजें" style="position:absolute; right:6px; padding:4px 7px; font-size:13px; border:none;">🎤</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <button id="btnOpenListOrder" type="button" class="outline" style="flex:1; min-width:145px; padding:9px 10px; font-size:12px; border-color:var(--brand); color:var(--brand-dark);">📝 राशन पर्ची / लिस्ट से ऑर्डर</button>
+            <button id="btnAddQuickCombo" type="button" class="outline" style="flex:1; min-width:145px; padding:9px 10px; font-size:12px;">🎁 1-क्लिक ज़रूरी राशन किट</button>
         </div>
 
         <!-- Visual Category Circles -->
@@ -313,7 +337,17 @@
         </div>
 
         <div id="productGrid" class="prod-grid"></div>
-        <div id="emptyState" class="empty-state" style="display:none;">इस श्रेणी या नाम का कोई सामान नहीं मिला।</div>
+        <div id="loadMoreWrap" style="display:none; text-align:center; margin-top:12px;">
+            <button id="btnLoadMoreProds" type="button" class="outline" style="padding:9px 20px; font-size:12.5px;">⬇️ और सामान देखें</button>
+        </div>
+        <div id="emptyState" class="empty-state" style="display:none;">
+            <div>इस श्रेणी या नाम का कोई सामान नहीं मिला।</div>
+            <button type="button" id="btnResetStoreFilters" class="outline" style="margin-top:10px; font-size:12px;">🔄 सभी सामान दिखाएं</button>
+        </div>
+        <div id="recentViewedWrap" style="display:none; margin-top:14px;">
+            <div class="shelf-head"><h3>👀 हाल ही में देखे गए सामान</h3></div>
+            <div id="recentViewedShelf" class="deal-shelf"></div>
+        </div>
     </section>
 
     <!-- TAB 2: CATEGORIES -->
@@ -334,9 +368,14 @@
         <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
                 <h3 id="acctNameTitle" style="font-size:15px;">👤 मेहमान ग्राहक</h3>
+                <div id="custLoyaltyBadge" style="display:inline-block; margin:4px 0; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; background:#fef3c7; color:#92400e;">🏆 लॉयल्टी पॉइंट्स: 0</div>
                 <p id="acctSubTitle" style="font-size:12px; color:var(--muted);">लॉगिन करके अपना नाम व डिलीवरी पता सेव करें</p>
             </div>
-            <button id="btnOpenLoginFromTab" type="button" class="outline" style="font-size:12px;">प्रोफाइल / पता बदलें</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <a id="btnCallShop" href="#" class="outline" style="display:none; padding:7px 10px; font-size:12px; font-weight:700; border:1px solid var(--border); border-radius:10px; text-decoration:none; color:var(--text);">📞 कॉल करें</a>
+                <a id="btnWaShopHelp" href="#" target="_blank" rel="noopener noreferrer" style="display:none; padding:7px 10px; font-size:12px; font-weight:700; border-radius:10px; text-decoration:none; background:#25D366; color:#fff;">💬 WhatsApp मदद</a>
+                <button id="btnOpenLoginFromTab" type="button" class="outline" style="font-size:12px;">प्रोफाइल / पता बदलें</button>
+            </div>
         </div>
         <div class="card" style="padding:0;">
             <div style="padding:12px 14px; border-bottom:1px solid var(--border); font-weight:800; font-size:14px;">📦 मेरे ऑर्डर और लाइव ट्रैकिंग</div>
@@ -363,8 +402,8 @@
     <div class="bottom-nav-inner">
         <button type="button" class="nav-tab active" data-nav="home"><span class="nav-ico">🏠</span><span>होम</span></button>
         <button type="button" class="nav-tab" data-nav="categories"><span class="nav-ico">📂</span><span>कैटेगरी</span></button>
-        <button type="button" class="nav-tab" data-nav="wishlist"><span class="nav-ico">❤️</span><span>पसंदीदा</span></button>
-        <button type="button" class="nav-tab" data-nav="orders"><span class="nav-ico">📦</span><span>ऑर्डर</span></button>
+        <button type="button" class="nav-tab" data-nav="wishlist"><span class="nav-ico">❤️</span><span>पसंदीदा</span><span id="navWishBadge" class="nav-badge" style="display:none;">0</span></button>
+        <button type="button" class="nav-tab" data-nav="orders"><span class="nav-ico">📦</span><span>ऑर्डर</span><span id="navOrdBadge" class="nav-badge" style="display:none;">0</span></button>
     </div>
 </nav>
 
@@ -383,6 +422,43 @@
             <button id="btnDetAdd" type="button" style="flex:1; padding:13px; font-size:14px;">कार्ट में जोड़ें ✓</button>
             <button id="btnDetShare" type="button" class="outline" style="padding:13px 14px; font-size:13.5px;">📤 शेयर</button>
         </div>
+    </div>
+</div>
+
+<!-- MODAL: IMAGE ZOOM LIGHTBOX -->
+<div id="imgLightboxModal" class="modal" style="background:rgba(15,23,42,0.92); align-items:center; justify-content:center; padding:16px;">
+    <div style="position:relative; max-width:94vw; max-height:88vh; text-align:center;">
+        <button type="button" class="outline" data-close="imgLightboxModal" style="position:absolute; top:-12px; right:-12px; border-radius:999px; width:34px; height:34px; padding:0; background:#fff; color:#0f172a;">✕</button>
+        <img id="lightboxImg" src="" alt="" style="max-width:100%; max-height:82vh; border-radius:14px; display:block; object-fit:contain;">
+        <div id="lightboxCaption" style="color:#f8fafc; font-size:13px; font-weight:700; margin-top:8px;"></div>
+    </div>
+</div>
+
+<!-- MODAL: RATION LIST / PARCHI ORDER -->
+<div id="listOrderModal" class="modal">
+    <div class="modal-content" style="max-width:420px;">
+        <div class="modal-head">
+            <h3>📝 राशन पर्ची / लिस्ट से ऑर्डर</h3>
+            <button type="button" class="outline" data-close="listOrderModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">हर आइटम ढूंढने के बजाय अपनी पूरी राशन लिस्ट लिखें — दुकानदार पैक करके बिल भेज देंगे।</p>
+        <div class="mb-10">
+            <label class="field-lbl" for="listOrdText">सामान की लिस्ट लिखें *</label>
+            <textarea id="listOrdText" rows="4" placeholder="उदा.&#10;2 Kg आशीर्वाद आटा&#10;1 Kg चीनी&#10;500g तूर दाल&#10;1 Ltr सरसों तेल"></textarea>
+        </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="listOrdName">आपका नाम *</label>
+            <input type="text" id="listOrdName" placeholder="राहुल शर्मा">
+        </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="listOrdPhone">मोबाइल नंबर (10 अंक) *</label>
+            <input type="text" id="listOrdPhone" placeholder="9876543210">
+        </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="listOrdAddr">पता / पिकअप नोट</label>
+            <input type="text" id="listOrdAddr" placeholder="पूरा पता या 'दुकान से पिकअप'">
+        </div>
+        <button id="btnSubmitListOrder" type="button" style="width:100%; padding:12px;">📤 लिस्ट ऑर्डर भेजें ✓</button>
     </div>
 </div>
 
@@ -424,10 +500,10 @@
 <div id="customerLoginModal" class="modal">
     <div class="modal-content" style="max-width:400px;">
         <div class="modal-head">
-            <h3>👤 ग्राहक लॉगिन व सुरक्षा PIN</h3>
+            <h3>👤 ग्राहक प्रोफ़ाइल व पता</h3>
             <button type="button" class="outline" data-close="customerLoginModal" style="padding:5px 10px;">✕</button>
         </div>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">अपना नाम, मोबाइल, पता और 4-अंकों का सुरक्षा PIN सेव करें ताकि कोई और आपके नाम से ऑर्डर न बदल सके।</p>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">अपना नाम, मोबाइल, डिलीवरी पता और घर की पक्की GPS लोकेशन सेव करें ताकि हर ऑर्डर तेज़ी से हो सके।</p>
         <div class="mb-10">
             <label class="field-lbl" for="profName">आपका नाम *</label>
             <input type="text" id="profName" placeholder="उदा. राहुल शर्मा">
@@ -439,6 +515,14 @@
         <div class="mb-10">
             <label class="field-lbl" for="profAddress">डिलीवरी पता (या 'दुकान से पिकअप')</label>
             <textarea id="profAddress" rows="2" placeholder="मकान नं, गली, मोहल्ला..."></textarea>
+        </div>
+        <div id="profHomeLocBox" class="mb-10" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:9px 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:700; color:#334155;">🏠 घर की पक्की लोकेशन (GPS)</span>
+                <button type="button" id="btnSaveProfHomeLoc" class="outline" style="padding:5px 9px; font-size:11.5px; border-color:var(--brand); color:var(--brand-dark);">📍 घर की लोकेशन सेट करें</button>
+            </div>
+            <input type="hidden" id="profHomeMapUrl" value="">
+            <div id="profHomeLocStatus" style="font-size:11px; color:var(--muted); margin-top:4px;">अभी कोई घर की लोकेशन सेव नहीं है।</div>
         </div>
         <div style="display:flex; gap:8px;">
             <button id="btnSaveProfile" type="button" style="flex:1; padding:11px;">लॉगिन / सेव करें ✓</button>
@@ -475,13 +559,18 @@
     <div class="modal-content">
         <div class="modal-head">
             <h3>🛒 आपका ऑर्डर कार्ट</h3>
-            <button type="button" class="outline" data-close="cartModal" style="padding:5px 10px;">✕</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="btnClearCart" class="outline" style="padding:5px 9px; font-size:11.5px; color:#dc2626;">🗑️ साफ करें</button>
+                <button type="button" class="outline" data-close="cartModal" style="padding:5px 10px;">✕</button>
+            </div>
         </div>
 
         <div id="delivProgressBox" class="deliv-bar-box">
             <div id="delivProgressMsg" style="font-weight:700; color:#334155;"></div>
             <div class="deliv-track"><div id="delivProgressFill" class="deliv-fill" style="width:0%;"></div></div>
         </div>
+
+        <div id="minOrderWarnBox" style="display:none; background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:8px 11px; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
 
         <div id="totalSavingsBanner" style="display:none; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; border-radius:10px; padding:8px 11px; font-size:12px; font-weight:800; margin-bottom:10px;"></div>
 
@@ -490,9 +579,10 @@
         <div style="display:flex; gap:6px; margin-bottom:10px;">
             <input type="text" id="couponInput" placeholder="कूपन कोड डालें (यदि मिला हो)" style="text-transform:uppercase; padding:8px 10px; font-size:12.5px;">
             <button id="btnApplyCoupon" type="button" class="outline" style="white-space:nowrap; padding:8px 12px; font-size:12px;">लगाएं</button>
+            <button id="btnRemoveCoupon" type="button" class="outline" style="display:none; white-space:nowrap; padding:8px 10px; font-size:12px; color:#dc2626;" title="कूपन हटाएं">✕</button>
         </div>
 
-        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:12.5px;">
+        <div id="cartSummaryBox" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:12.5px;">
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;"><span>सामान का कुल</span><b id="cartSubVal">₹0.00</b></div>
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;"><span>डिलीवरी चार्ज</span><b id="cartDelivVal">₹0.00</b></div>
             <div id="cartDiscRow" style="display:none; justify-content:space-between; color:#059669; margin-bottom:3px;"><span>कूपन छूट</span><b id="cartDiscVal">-₹0.00</b></div>
@@ -511,11 +601,13 @@
         </div>
         <div class="mb-10">
             <label class="field-lbl" for="ordAddress">पता / पिकअप नोट</label>
-            <div style="display:flex; gap:6px; align-items:center;">
-                <input type="text" id="ordAddress" placeholder="पता लिखें या 'दुकान से लूंगा'" style="flex:1;">
-                <button type="button" id="btnShareLocation" class="outline" style="white-space:nowrap; padding:9px 10px; font-size:12px; border-color:var(--brand); color:var(--brand-dark);">📍 लोकेशन</button>
+            <input type="text" id="ordAddress" placeholder="पता लिखें या 'दुकान से लूंगा'" class="mb-10" style="margin-bottom:6px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" id="btnShareLocation" class="outline" style="flex:1; padding:7px 9px; font-size:11.5px; border-color:var(--brand); color:var(--brand-dark);">📍 अभी की लाइव लोकेशन</button>
+                <button type="button" id="btnUseHomeLoc" class="outline" style="flex:1; padding:7px 9px; font-size:11.5px;">🏠 घर की लोकेशन</button>
             </div>
             <input type="hidden" id="ordLocationUrl" value="">
+            <input type="hidden" id="ordDistanceKm" value="">
             <div id="locationStatusTxt" style="display:none; font-size:11.5px; color:#059669; font-weight:700; margin-top:4px;"></div>
         </div>
         <div class="mb-10">
@@ -527,6 +619,18 @@
                 <option value="udhar" id="ordPayModeUdhar" style="display:none;">📒 उधार खाते में लिखें (Approved)</option>
             </select>
             <div id="udharApprovedHint" style="display:none; font-size:11px; color:#059669; font-weight:700; margin-top:4px;"></div>
+        </div>
+        <div id="delivSlotWrap" class="mb-10">
+            <label class="field-lbl" for="ordDelivSlot">डिलीवरी का समय (स्लॉट)</label>
+            <select id="ordDelivSlot">
+                <option value="तुरंत (30–45 मिनट में)">⚡ तुरंत (30–45 मिनट में)</option>
+                <option value="शाम 5:00 – 7:00 बजे">🌆 शाम 5:00 – 7:00 बजे</option>
+                <option value="कल सुबह 8:00 – 10:00 बजे">🌅 कल सुबह 8:00 – 10:00 बजे</option>
+            </select>
+        </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="ordNote">खास निर्देश (Optional)</label>
+            <input type="text" id="ordNote" maxlength="120" placeholder="उदा. कम पका केला देना, दरवाज़े पर रख देना...">
         </div>
 
         <div id="storeUpiQrWrap" style="display:none; text-align:center; padding:10px; background:var(--brand-light); border:1px solid #a7f3d0; border-radius:12px; margin-bottom:10px;">
@@ -666,6 +770,11 @@
         shopLogo: (localPub && localPub.shopLogo) || '',
         deliveryTimeText: (localPub && localPub.deliveryTimeText) || '',
         deliveryAreaNote: (localPub && localPub.deliveryAreaNote) || '',
+        shopLat: (localPub && localPub.shopLat) || '',
+        shopLng: (localPub && localPub.shopLng) || '',
+        maxDeliveryKm: (localPub && localPub.maxDeliveryKm !== undefined) ? Number(localPub.maxDeliveryKm) : 0,
+        loyaltyRupeesPerPoint: (localPub && localPub.loyaltyRupeesPerPoint !== undefined) ? Number(localPub.loyaltyRupeesPerPoint) : 100,
+        loyaltyPointValue: (localPub && localPub.loyaltyPointValue !== undefined) ? Number(localPub.loyaltyPointValue) : 1,
         promoTitle2: (localPub && localPub.promoTitle2) || '',
         promoSub2: (localPub && localPub.promoSub2) || '',
         promoTitle3: (localPub && localPub.promoTitle3) || '',
@@ -679,13 +788,16 @@
         items: (localPub && Array.isArray(localPub.items)) ? localPub.items : defaultItems
     };
 
-    let customerProfile = safeJson('cust_profile', { name: '', phone: '', address: '', pinHash: '' });
+    let customerProfile = safeJson('cust_profile', { name: '', phone: '', address: '', pinHash: '', homeMapUrl: '' });
     let wishlist = safeJson('cust_wishlist', []);
+    let recentlyViewed = safeJson('cust_recent_viewed', []);
     let cart = safeJson('cust_cart', []);
     let myOrders = safeJson('cust_orders', []);
+    let currentLang = safeGet('cust_lang', 'hi');
     let activeNav = 'home';
     let activeCategory = 'सभी';
     let activeSort = 'default';
+    let visibleProdLimit = 24;
     let appliedCoupon = '';
     let pendingWeightIdx = null;
     let detailItemIdx = null;
@@ -714,6 +826,7 @@
                 storeData.shopHours ? '🕒 ' + escapeHtml(storeData.shopHours) : '',
                 storeData.deliveryTimeText ? '🛵 ' + escapeHtml(storeData.deliveryTimeText) : '',
                 storeData.deliveryAreaNote ? '🗺️ ' + escapeHtml(storeData.deliveryAreaNote) : '',
+                storeData.maxDeliveryKm > 0 ? `📏 ${storeData.maxDeliveryKm} किमी तक डिलीवरी` : '',
                 storeData.shopAddress ? '📍 ' + escapeHtml(storeData.shopAddress) : '',
                 storeData.returnPolicyText ? '↩️ ' + escapeHtml(storeData.returnPolicyText) : ''
             ].filter(Boolean);
@@ -748,11 +861,48 @@
         } else {
             couponCard.style.display = 'none';
         }
+        const homeClosed = document.getElementById('homeClosedBanner');
+        if (homeClosed) homeClosed.style.display = storeData.storeOpen === false ? 'block' : 'none';
         const closedWarn = document.getElementById('storeClosedWarn');
         const placeBtn = document.getElementById('btnPlaceOrder');
         if (closedWarn && placeBtn) {
             closedWarn.style.display = storeData.storeOpen === false ? 'block' : 'none';
             placeBtn.disabled = storeData.storeOpen === false;
+        }
+        const shopWa = normalizePhone(storeData.whatsappPhone);
+        const callBtn = document.getElementById('btnCallShop');
+        const waHelpBtn = document.getElementById('btnWaShopHelp');
+        if (callBtn && waHelpBtn) {
+            if (shopWa.length === 10) {
+                callBtn.href = 'tel:+91' + shopWa;
+                callBtn.style.display = 'inline-flex';
+                waHelpBtn.href = `https://wa.me/91${shopWa}?text=${encodeURIComponent('नमस्ते ' + storeData.shopName + ', मुझे ऑर्डर के बारे में सहायता चाहिए।')}`;
+                waHelpBtn.style.display = 'inline-flex';
+            } else {
+                callBtn.style.display = 'none';
+                waHelpBtn.style.display = 'none';
+            }
+        }
+        const wBadge = document.getElementById('navWishBadge');
+        if (wBadge) { wBadge.textContent = String(wishlist.length); wBadge.style.display = wishlist.length > 0 ? 'inline-flex' : 'none'; }
+        const activeOrdCnt = myOrders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length;
+        const oBadge = document.getElementById('navOrdBadge');
+        if (oBadge) { oBadge.textContent = String(activeOrdCnt); oBadge.style.display = activeOrdCnt > 0 ? 'inline-flex' : 'none'; }
+        const ptsBadge = document.getElementById('custLoyaltyBadge');
+        if (ptsBadge) {
+            const rpp = Number(storeData.loyaltyRupeesPerPoint);
+            const pv = Number(storeData.loyaltyPointValue) || 1;
+            if (rpp === 0) {
+                ptsBadge.style.display = 'none';
+            } else {
+                const divisor = rpp > 0 ? rpp : 100;
+                const earnedPts = myOrders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + Math.floor((Number(o.total) || 0) / divisor), 0);
+                const discWorth = Math.round(earnedPts * pv * 100) / 100;
+                ptsBadge.style.display = 'inline-block';
+                ptsBadge.textContent = currentLang === 'en'
+                    ? `🏆 Loyalty: ${earnedPts} pts (₹${discWorth} off • ₹${divisor}/pt)`
+                    : `🏆 लॉयल्टी: ${earnedPts} पॉइंट्स (₹${discWorth} छूट • ₹${divisor} पर 1 pt)`;
+            }
         }
         const pmSel = document.getElementById('ordPayMode');
         if (pmSel) {
@@ -783,7 +933,7 @@
             loginBtn.textContent = '👤 लॉगिन';
             loginBtn.className = 'pill guest';
             document.getElementById('acctNameTitle').textContent = '👤 मेहमान ग्राहक';
-            document.getElementById('acctSubTitle').textContent = 'लॉगिन करके अपना पता व सुरक्षा PIN सेव करें';
+            document.getElementById('acctSubTitle').textContent = 'लॉगिन करके अपना पता व घर की लोकेशन सेव करें';
         }
     }
 
@@ -806,7 +956,7 @@
                     <div class="prod-img-box" data-detail="${idx}">
                         ${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : `<span class="prod-img-ph">${catEmoji(item.category)}</span>`}
                         ${pctOff > 0 ? `<span class="off-badge">${pctOff}% OFF</span>` : ''}
-                        <span class="rate-badge">★ 4.8</span>
+                        ${item.badgeTag ? `<span class="tag-badge">${escapeHtml(item.badgeTag)}</span>` : ''}
                         <button type="button" class="wish-btn ${liked ? 'liked' : ''}" data-wish="${idx}" title="पसंदीदा">${liked ? '♥' : '♡'}</button>
                     </div>
                     <div style="display:flex; justify-content:space-between; gap:4px; align-items:center;">
@@ -822,7 +972,7 @@
                         ${Number(item.wholesaleMin) > 0 && Number(item.wholesalePrice) > 0 ? `<span style="font-size:10px; background:#eff6ff; color:#1d4ed8; padding:1px 5px; border-radius:5px; font-weight:700;">${item.wholesaleMin}+ पर ₹${item.wholesalePrice}</span>` : ''}
                     </div>
                     ${out && !inCart
-                        ? `<button type="button" disabled style="width:100%; background:#f1f5f9; color:#94a3b8; cursor:not-allowed;">स्टॉक खत्म</button>`
+                        ? `<button type="button" class="outline" data-oos-wa="${idx}" style="width:100%; font-size:11.5px; color:#047857; border-color:#a7f3d0; background:#ecfdf5;">💬 मंगाएं / पूछें</button>`
                         : isMeasureUnit(item.unit)
                             ? (inCart
                                 ? `<div style="display:flex; gap:5px;">
@@ -933,8 +1083,47 @@
         document.getElementById('catalogHeading').textContent = activeCategory === 'सभी' ? '🛒 सभी सामान' : `🛒 ${activeCategory}`;
         const grid = document.getElementById('productGrid');
         const empty = document.getElementById('emptyState');
-        if (filtered.length === 0) { grid.innerHTML = ''; empty.style.display = 'block'; }
-        else { empty.style.display = 'none'; grid.innerHTML = filtered.map(({ item, idx }) => renderProductCard(item, idx)).join(''); }
+        const loadMoreWrap = document.getElementById('loadMoreWrap');
+        if (filtered.length === 0) {
+            grid.innerHTML = ''; empty.style.display = 'block';
+            if (loadMoreWrap) loadMoreWrap.style.display = 'none';
+        } else {
+            empty.style.display = 'none';
+            const shown = filtered.slice(0, visibleProdLimit);
+            grid.innerHTML = shown.map(({ item, idx }) => renderProductCard(item, idx)).join('');
+            if (loadMoreWrap) {
+                if (filtered.length > visibleProdLimit) {
+                    loadMoreWrap.style.display = 'block';
+                    const rem = filtered.length - visibleProdLimit;
+                    document.getElementById('btnLoadMoreProds').textContent = `⬇️ और सामान देखें (${rem} बाकी)`;
+                } else loadMoreWrap.style.display = 'none';
+            }
+        }
+
+        const rvWrap = document.getElementById('recentViewedWrap');
+        const rvShelf = document.getElementById('recentViewedShelf');
+        if (rvWrap && rvShelf) {
+            const rvList = recentlyViewed
+                .map(nm => { const idx = items.findIndex(x => x.name === nm); return idx >= 0 ? { it: items[idx], idx } : null; })
+                .filter(Boolean);
+            if (rvList.length > 0 && activeCategory === 'सभी' && !q) {
+                rvWrap.style.display = 'block';
+                rvShelf.innerHTML = rvList.map(({ it, idx }) => `
+                    <div class="deal-mini">
+                        <div>
+                            <div class="prod-img-box" data-detail="${idx}" style="height:76px; margin-bottom:4px;">
+                                ${it.image ? `<img src="${escapeHtml(it.image)}" alt="">` : `<span style="font-size:26px;">${catEmoji(it.category)}</span>`}
+                            </div>
+                            <div style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:13.5px; font-weight:800; color:var(--brand-dark); margin-bottom:4px;">₹${Number(it.price).toFixed(0)}${escapeHtml(unitSuffix(it.unit))}</div>
+                            <button type="button" class="outline" data-add="${idx}" style="width:100%; padding:5px; font-size:11.5px;">+ जोड़ें</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else rvWrap.style.display = 'none';
+        }
 
         const wishItems = items.map((item, idx) => ({ item, idx })).filter(({ item }) => wishlist.includes(item.name));
         document.getElementById('wishlistGrid').innerHTML = wishItems.map(({ item, idx }) => renderProductCard(item, idx)).join('');
@@ -1044,10 +1233,113 @@
         const it = storeData.items[idx];
         if (!it) return;
         detailItemIdx = idx;
+        recentlyViewed = [it.name, ...recentlyViewed.filter(n => n !== it.name)].slice(0, 8);
+        safeSet('cust_recent_viewed', JSON.stringify(recentlyViewed));
+        function applyLangUI() {
+        const isEn = currentLang === 'en';
+        const btn = document.getElementById('btnLangToggle');
+        if (btn) btn.textContent = isEn ? '🌐 HI' : '🌐 EN';
+        const srch = document.getElementById('storeSearch');
+        if (srch) srch.placeholder = isEn ? '🔍 Search items (milk, sugar, dal)...' : '🔍 सामान का नाम खोजें (जैसे दूध, चीनी, दाल)...';
+        const navLabels = isEn ? ['Home', 'Categories', 'Wishlist', 'Orders'] : ['होम', 'कैटेगरी', 'पसंदीदा', 'ऑर्डर'];
+        document.querySelectorAll('.nav-tab').forEach((t, i) => {
+            const spans = t.querySelectorAll('span');
+            if (spans[1] && navLabels[i]) spans[1].textContent = navLabels[i];
+        });
+        const listBtn = document.getElementById('btnOpenListOrder');
+        if (listBtn) listBtn.textContent = isEn ? '📝 Order by Ration List' : '📝 राशन पर्ची / लिस्ट से ऑर्डर';
+        const comboBtn = document.getElementById('btnAddQuickCombo');
+        if (comboBtn) comboBtn.textContent = isEn ? '🎁 1-Click Essential Kit' : '🎁 1-क्लिक ज़रूरी राशन किट';
+    }
+    document.getElementById('btnLangToggle').addEventListener('click', () => {
+        currentLang = currentLang === 'hi' ? 'en' : 'hi';
+        safeSet('cust_lang', currentLang);
+        applyLangUI();
+        renderStore();
+        showToast(currentLang === 'en' ? 'Switched to English ✓' : 'हिंदी भाषा लागू हो गई ✓');
+    });
+
+    document.getElementById('btnOpenListOrder').addEventListener('click', () => {
+        document.getElementById('listOrdName').value = customerProfile.name || '';
+        document.getElementById('listOrdPhone').value = customerProfile.phone || '';
+        document.getElementById('listOrdAddr').value = customerProfile.address || '';
+        document.getElementById('listOrderModal').classList.add('open');
+    });
+    document.getElementById('btnSubmitListOrder').addEventListener('click', async () => {
+        const listText = (document.getElementById('listOrdText').value || '').trim();
+        const customerName = (document.getElementById('listOrdName').value || '').trim();
+        const customerPhone = normalizePhone(document.getElementById('listOrdPhone').value);
+        const address = (document.getElementById('listOrdAddr').value || '').trim() || 'दुकान से पिकअप';
+        if (!listText || listText.length < 3) { showToast('कृपया सामान की लिस्ट लिखें'); return; }
+        if (!customerName || customerPhone.length < 10) { showToast('कृपया नाम और 10 अंकों का मोबाइल नंबर डालें'); return; }
+        if (storeData.storeOpen === false) { showToast('अभी दुकान बंद है'); return; }
+        const lines = listText.split(/\n|,/).map(x => x.trim()).filter(Boolean);
+        const orderObj = {
+            customerName, customerPhone, address, payMode: 'cod',
+            orderType: 'list', note: 'पर्ची/लिस्ट ऑर्डर',
+            customerUid: window._storeAuthUid || '',
+            subTotal: 0, deliveryFee: 0, discount: 0, total: 0,
+            status: 'pending',
+            items: lines.map(l => ({ name: l, price: 0, unit: 'pcs', quantity: 1 })),
+            createdAtMs: Date.now(),
+            dateTime: new Date().toLocaleDateString('hi-IN') + ' ' + new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })
+        };
+        if (window._storeFirebase && window._storeFirebase.placeOrder) {
+            try {
+                const docId = await window._storeFirebase.placeOrder(shopCloudId, orderObj);
+                if (docId) orderObj.id = docId;
+            } catch (e) {}
+        }
+        try {
+            const localOrders = safeJson('pos_online_orders', []);
+            localOrders.unshift(orderObj);
+            safeSet('pos_online_orders', JSON.stringify(localOrders.slice(0, 100)));
+        } catch (e) {}
+        myOrders.unshift(orderObj);
+        safeSet('cust_orders', JSON.stringify(myOrders.slice(0, 30)));
+        document.getElementById('listOrdText').value = '';
+        document.getElementById('listOrderModal').classList.remove('open');
+        renderStore();
+        showToast('राशन लिस्ट ऑर्डर दुकान पर भेज दिया गया ✓');
+    });
+
+    document.getElementById('btnAddQuickCombo').addEventListener('click', () => {
+        const avail = (storeData.items || []).filter(i => (Number(i.stock) || 0) > 0).slice(0, 4);
+        if (avail.length === 0) { showToast('अभी कोई सामान उपलब्ध नहीं है'); return; }
+        avail.forEach(it => {
+            const ex = cart.find(c => c.name === it.name);
+            if (!ex) cart.push({ name: it.name, price: Number(it.price) || 0, unit: it.unit || 'pcs', wholesaleMin: it.wholesaleMin || 0, wholesalePrice: it.wholesalePrice || 0, quantity: 1 });
+        });
+        saveCart();
+        showToast(`🎁 ${avail.length} ज़रूरी सामान किट कार्ट में जुड़ गई ✓`);
+    });
+
+    document.getElementById('myOrdersList').addEventListener('click', e => {
+        const rb = e.target.closest('[data-rate-ord]');
+        if (!rb) return;
+        const idx = Number(rb.dataset.rateOrd);
+        const val = Number(rb.dataset.rateVal);
+        if (myOrders[idx]) {
+            myOrders[idx].rating = val;
+            safeSet('cust_orders', JSON.stringify(myOrders.slice(0, 30)));
+            renderMyOrdersList();
+            showToast(`⭐ ${val}/5 रेटिंग के लिए धन्यवाद!`);
+        }
+    });
+
+    applyLangUI();
+    renderStore();
         document.getElementById('detCatTitle').textContent = it.category || 'किराना';
-        document.getElementById('detImgWrap').innerHTML = it.image
-            ? `<img src="${escapeHtml(it.image)}" style="width:100%; height:100%; object-fit:cover;">`
+        const detImgWrap = document.getElementById('detImgWrap');
+        detImgWrap.innerHTML = it.image
+            ? `<img src="${escapeHtml(it.image)}" style="width:100%; height:100%; object-fit:cover; cursor:zoom-in;" title="ज़ूम करने के लिए टैप करें">`
             : `<span style="font-size:64px;">${catEmoji(it.category)}</span>`;
+        detImgWrap.onclick = () => {
+            if (!it.image) return;
+            document.getElementById('lightboxImg').src = it.image;
+            document.getElementById('lightboxCaption').textContent = it.name;
+            document.getElementById('imgLightboxModal').classList.add('open');
+        };
         document.getElementById('detName').textContent = it.name;
         const mrp = Number(it.mrp) || 0;
         const pct = mrp > it.price ? Math.round(((mrp - it.price) / mrp) * 100) : 0;
@@ -1056,7 +1348,7 @@
             ${mrp > it.price ? `<span class="prod-mrp" style="font-size:14px;">₹${mrp.toFixed(0)}</span><span class="pill" style="font-size:11px; padding:2px 8px;">${pct}% बचत</span>` : ''}
             ${Number(it.wholesaleMin) > 0 && Number(it.wholesalePrice) > 0 ? `<span style="font-size:11px; background:#eff6ff; color:#1d4ed8; padding:2px 7px; border-radius:6px; font-weight:700;">थोक: ${it.wholesaleMin}+ पर ₹${it.wholesalePrice}</span>` : ''}
         `;
-        document.getElementById('detStockTxt').textContent = it.stock > 0 ? '★ 4.8 रेटिंग • ताज़ा स्टॉक उपलब्ध' : '⚠️ अभी स्टॉक खत्म है';
+        document.getElementById('detStockTxt').textContent = it.stock > 0 ? '✅ ताज़ा स्टॉक उपलब्ध' : '⚠️ अभी स्टॉक खत्म है';
         const btn = document.getElementById('btnDetAdd');
         btn.disabled = it.stock <= 0;
         btn.textContent = it.stock > 0 ? (isMeasureUnit(it.unit) ? 'मात्रा/वजन चुनें ✓' : 'कार्ट में जोड़ें ✓') : 'स्टॉक खत्म';
@@ -1089,6 +1381,19 @@
         if (t.disc > 0) { dRow.style.display = 'flex'; document.getElementById('cartDiscVal').textContent = '-₹' + t.disc.toFixed(2); }
         else dRow.style.display = 'none';
         document.getElementById('cartTotalVal').textContent = '₹' + t.finalTotal.toFixed(2);
+
+        const minOrd = Number(storeData.minOrderAmount) || 0;
+        const minWarnBox = document.getElementById('minOrderWarnBox');
+        if (minWarnBox) {
+            if (minOrd > 0 && cart.length > 0 && t.subTotal < minOrd) {
+                minWarnBox.style.display = 'block';
+                minWarnBox.textContent = `⚠️ न्यूनतम ऑर्डर ₹${minOrd} है — ₹${(minOrd - t.subTotal).toFixed(0)} का सामान और जोड़ें।`;
+            } else minWarnBox.style.display = 'none';
+        }
+        const remCoupBtn = document.getElementById('btnRemoveCoupon');
+        if (remCoupBtn) remCoupBtn.style.display = appliedCoupon ? 'inline-flex' : 'none';
+        const slotWrap = document.getElementById('delivSlotWrap');
+        if (slotWrap) slotWrap.style.display = document.getElementById('ordPayMode').value === 'pickup' ? 'none' : 'block';
 
         const savBox = document.getElementById('totalSavingsBanner');
         if (t.totalSavings > 0 && cart.length > 0) {
@@ -1158,6 +1463,11 @@
                         <div class="track-step ${st >= 4 ? 'done' : ''}"><div class="dot">${st >= 4 ? '✓' : '4'}</div>निकला</div>
                         <div class="track-step ${st >= 5 ? 'done' : ''}"><div class="dot">${st >= 5 ? '✓' : '5'}</div>डिलीवर</div>
                     </div>`}
+                    ${curSt === 'delivered' ? `<div style="margin:4px 0; font-size:11.5px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                        <span style="font-weight:700;">रेटिंग:</span>
+                        ${[1,2,3,4,5].map(star => `<button type="button" class="outline" data-rate-ord="${idx}" data-rate-val="${star}" style="padding:2px 6px; font-size:12px; ${(o.rating || 0) >= star ? 'background:#fef3c7; border-color:#f59e0b; color:#b45309;' : ''}">★</button>`).join('')}
+                        ${o.rating ? `<span style="color:#059669; font-weight:700;">(${o.rating}/5 धन्यवाद!)</span>` : ''}
+                    </div>` : ''}
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
                         <button type="button" class="outline" data-ord-invoice="${idx}" style="padding:5px 10px; font-size:11.5px;">🧾 रसीद</button>
                         <button type="button" class="outline" data-repeat-ord="${idx}" style="padding:5px 10px; font-size:11.5px;">🔄 दोबारा ऑर्डर करें</button>
@@ -1169,6 +1479,19 @@
     }
 
     function handleProductClick(e) {
+        const oos = e.target.closest('[data-oos-wa]');
+        if (oos) {
+            e.stopPropagation();
+            const it = storeData.items[Number(oos.dataset.oosWa)];
+            if (!it) return;
+            const shopWa = normalizePhone(storeData.whatsappPhone);
+            const msg = `नमस्ते *${storeData.shopName}*, क्या *${it.name}* अभी उपलब्ध हो सकता है? मुझे यह मंगाना है।`;
+            const url = shopWa.length === 10
+                ? `https://wa.me/91${shopWa}?text=${encodeURIComponent(msg)}`
+                : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            return;
+        }
         const w = e.target.closest('[data-wish]');
         if (w) {
             e.stopPropagation();
@@ -1196,24 +1519,50 @@
             saveCart();
         } else if (det) openProductDetail(Number(det.dataset.detail));
     }
-    ['productGrid', 'flashDealsShelf', 'budgetShelf', 'wishlistGrid'].forEach(id => {
-        document.getElementById(id).addEventListener('click', handleProductClick);
+    ['productGrid', 'flashDealsShelf', 'budgetShelf', 'recentViewedShelf', 'wishlistGrid'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', handleProductClick);
+    });
+    document.getElementById('btnLoadMoreProds').addEventListener('click', () => {
+        visibleProdLimit += 24;
+        renderStore();
+    });
+    document.getElementById('btnVoiceSearch').addEventListener('click', () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { showToast('आपके ब्राउज़र में वॉइस सर्च उपलब्ध नहीं है'); return; }
+        try {
+            const rec = new SR();
+            rec.lang = 'hi-IN';
+            rec.interimResults = false;
+            showToast('🎤 बोलिए... (जैसे: दूध या चीनी)');
+            rec.onresult = ev => {
+                const txt = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+                if (txt) {
+                    document.getElementById('storeSearch').value = txt.trim();
+                    visibleProdLimit = 24;
+                    renderStore();
+                }
+            };
+            rec.onerror = () => showToast('आवाज़ समझ नहीं आई — कृपया फिर से बोलें');
+            rec.start();
+        } catch (e) { showToast('वॉइस सर्च शुरू नहीं हो सका'); }
     });
 
     document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
-    document.getElementById('storeSearch').addEventListener('input', renderStore);
+    document.getElementById('storeSearch').addEventListener('input', () => { visibleProdLimit = 24; renderStore(); });
     document.getElementById('catCircleBar').addEventListener('click', e => {
         const c = e.target.closest('[data-cat]');
-        if (c) { activeCategory = c.dataset.cat; renderStore(); }
+        if (c) { activeCategory = c.dataset.cat; visibleProdLimit = 24; renderStore(); }
     });
     document.getElementById('categoryTileGrid').addEventListener('click', e => {
         const c = e.target.closest('[data-jump-cat]');
-        if (c) { activeCategory = c.dataset.jumpCat; switchNav('home'); renderStore(); }
+        if (c) { activeCategory = c.dataset.jumpCat; visibleProdLimit = 24; switchNav('home'); renderStore(); }
     });
     document.getElementById('sortBar').addEventListener('click', e => {
         const s = e.target.closest('[data-sort]');
         if (!s) return;
         activeSort = s.dataset.sort;
+        visibleProdLimit = 24;
         document.querySelectorAll('.sort-chip').forEach(x => x.classList.toggle('active', x.dataset.sort === activeSort));
         renderStore();
     });
@@ -1254,24 +1603,66 @@
         document.getElementById('profName').value = customerProfile.name || '';
         document.getElementById('profPhone').value = customerProfile.phone || '';
         document.getElementById('profAddress').value = customerProfile.address || '';
+        document.getElementById('profHomeMapUrl').value = customerProfile.homeMapUrl || '';
+        const hSt = document.getElementById('profHomeLocStatus');
+        if (hSt) {
+            hSt.style.color = customerProfile.homeMapUrl ? '#059669' : 'var(--muted)';
+            hSt.textContent = customerProfile.homeMapUrl ? '✅ घर की GPS लोकेशन सेव है!' : 'अभी कोई घर की लोकेशन सेव नहीं है।';
+        }
         document.getElementById('btnLogoutProfile').style.display = customerProfile.name ? 'inline-flex' : 'none';
         document.getElementById('customerLoginModal').classList.add('open');
     }
+    document.getElementById('btnSaveProfHomeLoc').addEventListener('click', () => {
+        const hSt = document.getElementById('profHomeLocStatus');
+        if (!navigator.geolocation) { showToast('आपके फोन में GPS लोकेशन सपोर्ट नहीं है'); return; }
+        hSt.style.color = '#d97706';
+        hSt.textContent = '⏳ घर की लोकेशन ली जा रही है...';
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                const mapUrl = `https://www.google.com/maps?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+                document.getElementById('profHomeMapUrl').value = mapUrl;
+                hSt.style.color = '#059669';
+                hSt.textContent = '✅ घर की लोकेशन कैप्चर हो गई — अब सेव करें दबाएं!';
+                showToast('घर की लोकेशन मिल गई ✓');
+            },
+            () => {
+                hSt.style.color = '#dc2626';
+                hSt.textContent = '⚠️ लोकेशन अनुमति नहीं मिली — फोन Location चालू करें।';
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+    document.getElementById('btnUseHomeLoc').addEventListener('click', () => {
+        const stTxt = document.getElementById('locationStatusTxt');
+        if (customerProfile && customerProfile.homeMapUrl) {
+            document.getElementById('ordLocationUrl').value = customerProfile.homeMapUrl;
+            evaluateLocationDistance(customerProfile.homeMapUrl, '🏠 सेव्ड घर की लोकेशन जुड़ गई है!');
+            const addrInp = document.getElementById('ordAddress');
+            if (!addrInp.value.trim() && customerProfile.address) addrInp.value = customerProfile.address;
+            showToast('घर की लोकेशन जुड़ गई ✓');
+        } else {
+            stTxt.style.display = 'block';
+            stTxt.style.color = '#d97706';
+            stTxt.textContent = '⚠️ प्रोफाइल में अभी घर की लोकेशन सेव नहीं है — पहले "प्रोफाइल" से सेव करें या लाइव लोकेशन दबाएं।';
+            showToast('प्रोफाइल में घर की लोकेशन सेव नहीं है');
+        }
+    });
     document.getElementById('btnCustomerLogin').addEventListener('click', openLoginModal);
     document.getElementById('btnOpenLoginFromTab').addEventListener('click', openLoginModal);
     document.getElementById('btnSaveProfile').addEventListener('click', () => {
         const name = document.getElementById('profName').value.trim();
         const phone = normalizePhone(document.getElementById('profPhone').value);
         const address = document.getElementById('profAddress').value.trim();
+        const homeMapUrl = (document.getElementById('profHomeMapUrl') || {}).value || '';
         if (!name || phone.length < 10) { showToast('कृपया नाम और 10 अंकों का मोबाइल नंबर डालें'); return; }
-        customerProfile = { name, phone, address };
+        customerProfile = { ...customerProfile, name, phone, address, homeMapUrl };
         safeSet('cust_profile', JSON.stringify(customerProfile));
         document.getElementById('customerLoginModal').classList.remove('open');
         applyStoreMeta();
         showToast(`स्वागत है ${name} जी! ✓`);
     });
     document.getElementById('btnLogoutProfile').addEventListener('click', () => {
-        customerProfile = { name: '', phone: '', address: '', pinHash: '' };
+        customerProfile = { name: '', phone: '', address: '', pinHash: '', homeMapUrl: '' };
         safeSet('cust_profile', JSON.stringify(customerProfile));
         document.getElementById('customerLoginModal').classList.remove('open');
         applyStoreMeta();
@@ -1286,6 +1677,7 @@
         document.getElementById('ordPhone').value = customerProfile.phone || '';
         document.getElementById('ordAddress').value = customerProfile.address || '';
         document.getElementById('ordLocationUrl').value = '';
+        if (document.getElementById('ordDistanceKm')) document.getElementById('ordDistanceKm').value = '';
         const locSt = document.getElementById('locationStatusTxt');
         if (locSt) { locSt.style.display = 'none'; locSt.textContent = ''; }
         document.getElementById('orderSuccessBox').style.display = 'none';
@@ -1326,6 +1718,33 @@
         }
     }
     document.getElementById('ordPhone').addEventListener('input', syncUdharOptionForPhone);
+
+    document.getElementById('btnRemoveCoupon').addEventListener('click', () => {
+        appliedCoupon = '';
+        appliedCouponData = null;
+        document.getElementById('couponInput').value = '';
+        if (document.getElementById('ordNote')) document.getElementById('ordNote').value = '';
+        renderCartModal();
+        showToast('कूपन हटा दिया गया');
+    });
+    document.getElementById('btnClearCart').addEventListener('click', () => {
+        if (cart.length === 0) return;
+        cart = [];
+        appliedCoupon = '';
+        appliedCouponData = null;
+        document.getElementById('couponInput').value = '';
+        saveCart();
+        document.getElementById('cartModal').classList.remove('open');
+        showToast('कार्ट खाली कर दिया गया');
+    });
+    document.getElementById('btnResetStoreFilters').addEventListener('click', () => {
+        document.getElementById('storeSearch').value = '';
+        activeCategory = 'सभी';
+        activeSort = 'default';
+        visibleProdLimit = 24;
+        document.querySelectorAll('.sort-chip').forEach(x => x.classList.toggle('active', x.dataset.sort === 'default'));
+        renderStore();
+    });
 
     let appliedCouponData = null;
     document.getElementById('btnApplyCoupon').addEventListener('click', async () => {
@@ -1411,6 +1830,8 @@
                 <div style="font-size:12px; margin-bottom:8px;">
                     <b>ग्राहक:</b> ${escapeHtml(o.customerName)} (${escapeHtml(o.customerPhone)})<br>
                     <b>पता:</b> ${escapeHtml(o.address || 'दुकान से पिकअप')}<br>
+                    ${o.deliverySlot ? `<b>स्लॉट:</b> ${escapeHtml(o.deliverySlot)}<br>` : ''}
+                    ${o.note ? `<b>निर्देश:</b> ${escapeHtml(o.note)}<br>` : ''}
                     <b>पेमेंट:</b> ${escapeHtml((o.payMode || 'cod').toUpperCase())}${o.utr ? ' (UTR #' + escapeHtml(o.utr) + ')' : ''} • <b>स्टेटस:</b> ${escapeHtml(o.status || 'pending')}
                 </div>
                 <table style="width:100%; border-collapse:collapse; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border); margin-bottom:8px;">${rows}</table>
@@ -1474,6 +1895,46 @@
         }
     });
 
+    function haversineKm(lat1, lng1, lat2, lng2) {
+        const toRad = x => (x * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function extractLatLngFromUrl(url) {
+        const m = String(url || '').match(/[?&]q=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
+        return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
+    }
+    function evaluateLocationDistance(mapUrl, prefixMsg) {
+        const stTxt = document.getElementById('locationStatusTxt');
+        const distInp = document.getElementById('ordDistanceKm');
+        const pts = extractLatLngFromUrl(mapUrl);
+        const sLat = parseFloat(storeData.shopLat);
+        const sLng = parseFloat(storeData.shopLng);
+        const maxKm = Number(storeData.maxDeliveryKm) || 0;
+        if (pts && !isNaN(sLat) && !isNaN(sLng)) {
+            const km = Math.round(haversineKm(sLat, sLng, pts.lat, pts.lng) * 10) / 10;
+            if (distInp) distInp.value = String(km);
+            stTxt.style.display = 'block';
+            if (maxKm > 0 && km > maxKm) {
+                stTxt.style.color = '#dc2626';
+                stTxt.textContent = `⚠️ दुकान से आपकी दूरी ${km.toFixed(1)} किमी है — सिर्फ ${maxKm} किमी तक ही होम डिलीवरी उपलब्ध है (पिकअप चुनें)।`;
+            } else {
+                stTxt.style.color = '#059669';
+                stTxt.textContent = `${prefixMsg} (दुकान से दूरी: ${km.toFixed(1)} किमी ✓)`;
+            }
+            return km;
+        }
+        if (distInp) distInp.value = '';
+        stTxt.style.display = 'block';
+        stTxt.style.color = '#059669';
+        stTxt.textContent = prefixMsg;
+        return null;
+    }
+
     // Live GPS Location Button
     document.getElementById('btnShareLocation').addEventListener('click', () => {
         const stTxt = document.getElementById('locationStatusTxt');
@@ -1490,8 +1951,7 @@
                 const lng = pos.coords.longitude.toFixed(6);
                 const mapUrl = `https://www.google.com/maps?q=${lat},${lng}`;
                 document.getElementById('ordLocationUrl').value = mapUrl;
-                stTxt.style.color = '#059669';
-                stTxt.textContent = '✅ लाइव GPS लोकेशन जुड़ गई है!';
+                evaluateLocationDistance(mapUrl, '✅ लाइव GPS लोकेशन जुड़ गई है!');
                 const addrInp = document.getElementById('ordAddress');
                 if (!addrInp.value.trim()) addrInp.value = `GPS लोकेशन (${lat}, ${lng})`;
                 showToast('लाइव लोकेशन जुड़ गई ✓');
@@ -1522,6 +1982,12 @@
             return;
         }
         const address = rawAddr || 'दुकान से पिकअप';
+        const rawDist = (document.getElementById('ordDistanceKm') || {}).value;
+        const distanceKm = rawDist !== '' && rawDist !== undefined ? parseFloat(rawDist) : null;
+        if (payMode !== 'pickup' && storeData.maxDeliveryKm > 0 && distanceKm !== null && !isNaN(distanceKm) && distanceKm > storeData.maxDeliveryKm) {
+            showToast(`दूरी ${distanceKm.toFixed(1)} किमी है — सिर्फ ${storeData.maxDeliveryKm} किमी तक ही डिलीवरी उपलब्ध है`);
+            return;
+        }
         if (storeData.storeOpen === false) { showToast('अभी दुकान बंद है'); return; }
         if ((payMode === 'cod' && storeData.codEnabled === false) || (payMode === 'upi' && storeData.upiOnlineEnabled === false) || (payMode === 'pickup' && storeData.pickupEnabled === false)) {
             showToast('भुगतान का यह तरीका अभी बंद है — कृपया दूसरा विकल्प चुनें');
@@ -1563,8 +2029,11 @@
         safeSet('cust_profile', JSON.stringify(customerProfile));
 
         const t = getOrderTotals();
+        const deliverySlot = payMode === 'pickup' ? 'दुकान से पिकअप' : ((document.getElementById('ordDelivSlot') || {}).value || 'तुरंत (30–45 मिनट में)');
+        const note = ((document.getElementById('ordNote') || {}).value || '').trim();
         const orderObj = {
-            customerName, customerPhone, address, locationUrl, payMode, utr: utrVal,
+            customerName, customerPhone, address, locationUrl, distanceKm, payMode, utr: utrVal,
+            deliverySlot, note,
             customerUid: window._storeAuthUid || '',
             subTotal: t.subTotal, deliveryFee: t.fee, discount: t.disc, total: t.finalTotal,
             status: 'pending',
@@ -1600,6 +2069,8 @@
 
         let waTxt = `नमस्ते *${storeData.shopName}*, मेरा नया ऑर्डर:\nग्राहक: ${customerName} (${customerPhone})\nपता: ${address}\n`;
         if (locationUrl) waTxt += `लोकेशन: ${locationUrl}\n`;
+        waTxt += `समय स्लॉट: ${deliverySlot}\n`;
+        if (note) waTxt += `निर्देश: ${note}\n`;
         waTxt += `मोड: ${payMode.toUpperCase()}\n\n*सामान:*\n`;
         orderObj.items.forEach((it, idx) => { waTxt += `${idx + 1}. ${it.name} (${formatCartQty(it)}) = ₹${(getEffectiveUnitPrice(it) * it.quantity).toFixed(2)}\n`; });
         if (t.fee > 0) waTxt += `डिलीवरी: ₹${t.fee.toFixed(2)}\n`;
@@ -1696,6 +2167,11 @@
             shopLogo: data.shopLogo || '',
             deliveryTimeText: data.deliveryTimeText || '',
             deliveryAreaNote: data.deliveryAreaNote || '',
+            shopLat: data.shopLat || '',
+            shopLng: data.shopLng || '',
+            maxDeliveryKm: data.maxDeliveryKm !== undefined ? Number(data.maxDeliveryKm) : 0,
+            loyaltyRupeesPerPoint: data.loyaltyRupeesPerPoint !== undefined ? Number(data.loyaltyRupeesPerPoint) : 100,
+            loyaltyPointValue: data.loyaltyPointValue !== undefined ? Number(data.loyaltyPointValue) : 1,
             promoTitle2: data.promoTitle2 || '',
             promoSub2: data.promoSub2 || '',
             promoTitle3: data.promoTitle3 || '',

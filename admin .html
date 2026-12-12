@@ -508,6 +508,7 @@
             <button id="btnWaLowStockOrder" type="button" class="outline" style="font-size:12px; padding:8px 10px;" title="कम स्टॉक सामान मंडी को भेजें">📋 कम-स्टॉक ऑर्डर</button>
             <button id="btnOpenStockLog" type="button" class="outline owner-only" style="font-size:12px; padding:8px 10px;">📊 स्टॉक हिस्ट्री</button>
             <button id="btnOpenBulkPrice" type="button" class="outline owner-only" style="font-size:12px; padding:8px 10px;">💰 बल्क रेट</button>
+            <button id="btnOpenWastageModal" type="button" class="outline owner-only" style="font-size:12px; padding:8px 10px;">🗑️ नुकसान/एक्सपायरी</button>
         </div>
         <div id="inventoryList" class="card" style="padding:0;"></div>
     </section>
@@ -604,6 +605,7 @@
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button id="btnExportCsv" type="button" class="outline owner-only" style="padding:7px 10px; font-size:12px;">📊 Excel/CSV</button>
                     <button id="btnOpenZReport" type="button" class="outline owner-only" style="padding:7px 10px; font-size:12px;">🧾 Z-रिपोर्ट</button>
+                    <button id="btnOpenCashCounter" type="button" class="outline" style="padding:7px 10px; font-size:12px;">💵 नोट गिनती</button>
                     <button id="btnWaReportSummary" type="button" style="background:#25D366; padding:7px 11px; font-size:12px;">💬 रिपोर्ट WhatsApp</button>
                 </div>
             </div>
@@ -748,6 +750,22 @@
                     <div>
                         <label class="field-lbl" for="deliveryAreaInput">डिलीवरी एरिया / पिनकोड नियम</label>
                         <input type="text" id="deliveryAreaInput" placeholder="सिर्फ 3 किमी / मुख्य बाजार एरिया">
+                    </div>
+                    <div>
+                        <label class="field-lbl" for="maxDeliveryKmInput">अधिकतम डिलीवरी दूरी (किमी)</label>
+                        <input type="number" id="maxDeliveryKmInput" min="0" step="0.5" placeholder="उदा. 3 (0 = सीमा नहीं)">
+                    </div>
+                    <div style="grid-column:1 / -1; background:var(--surface-sub); border:1px solid var(--border); border-radius:10px; padding:8px 10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div>
+                                <div style="font-size:12px; font-weight:700;">📍 दुकान की GPS लोकेशन (दूरी जांचने के लिए)</div>
+                                <div id="shopGpsStatus" style="font-size:11px; color:var(--muted);">अभी दुकान की लोकेशन सेव नहीं है</div>
+                            </div>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" id="btnSetShopGps" class="outline" style="padding:6px 10px; font-size:11.5px;">📍 लोकेशन सेट करें</button>
+                                <button type="button" id="btnClearShopGps" class="outline" style="padding:6px 9px; font-size:11.5px; color:#dc2626;">✕</button>
+                            </div>
+                        </div>
                     </div>
                     <div>
                         <label class="field-lbl">दुकान का लोगो फोटो (Optional)</label>
@@ -946,6 +964,14 @@
                             <option value="18">18%</option>
                         </select>
                     </div>
+                    <div>
+                        <label class="field-lbl" for="loyaltyRupeesPerPointInput">⭐ 1 लॉयल्टी पॉइंट कितने ₹ पर (0 = बंद)</label>
+                        <input type="number" id="loyaltyRupeesPerPointInput" min="0" step="1" placeholder="100">
+                    </div>
+                    <div>
+                        <label class="field-lbl" for="loyaltyPointValueInput">🎁 1 पॉइंट की छूट (₹ में)</label>
+                        <input type="number" id="loyaltyPointValueInput" min="0.1" step="0.1" placeholder="1">
+                    </div>
                     <div style="grid-column:1 / -1;">
                         <label class="field-lbl" for="receiptFooterInput">रसीद के नीचे का संदेश (Footer Text)</label>
                         <input type="text" id="receiptFooterInput" placeholder="धन्यवाद! पुन: पधारें 🙏">
@@ -987,6 +1013,7 @@
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                     <button id="btnSaveStaffPin" type="button" class="outline">👤 Staff PIN सेव करें</button>
                     <button id="btnTestSound" type="button" class="outline">🔔 साउंड टेस्ट</button>
+                    <button id="btnEnablePushNotif" type="button" class="outline">📲 ऑर्डर नोटिफिकेशन</button>
                     <button id="btnResetTestBills" type="button" class="danger">🧹 टेस्ट बिल साफ करें</button>
                 </div>
                 <div style="display:flex; justify-content:flex-end; margin-top:12px;">
@@ -1096,6 +1123,7 @@
         <div class="modal-header">
             <h3 id="udharLedgerTitle">📖 उधार पासबुक</h3>
             <div class="no-print" style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="btnWaUdharStatement" style="background:#25D366; padding:5px 10px; font-size:12px;">💬 स्टेटमेंट</button>
                 <button type="button" id="btnPrintUdharLedger" class="outline" style="padding:5px 10px; font-size:12px;">🖨️ लेजर प्रिंट / PDF</button>
                 <button type="button" class="outline" data-close="udharLedgerModal" style="padding:5px 10px;">✕</button>
             </div>
@@ -1109,6 +1137,58 @@
     </div>
 </div>
 
+
+<div id="wastageModal" class="modal">
+    <div class="modal-box" style="max-width:410px;">
+        <div class="modal-header">
+            <h3>🗑️ नुकसान / एक्सपायरी स्टॉक</h3>
+            <button type="button" class="outline" data-close="wastageModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="wastageItemSelect">सामान चुनें *</label>
+            <select id="wastageItemSelect"></select>
+        </div>
+        <div class="grid-2 mb-10">
+            <div>
+                <label class="field-lbl" for="wastageQtyInput">मात्रा *</label>
+                <input type="number" id="wastageQtyInput" min="0.01" step="any" placeholder="1">
+            </div>
+            <div>
+                <label class="field-lbl" for="wastageReasonSelect">कारण</label>
+                <select id="wastageReasonSelect">
+                    <option value="एक्सपायरी">एक्सपायरी</option>
+                    <option value="टूट-फूट / फटा पैकेट">टूट-फूट / फटा पैकेट</option>
+                    <option value="खराब हुआ">खराब हुआ</option>
+                </select>
+            </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; margin-bottom:12px; cursor:pointer;">
+            <input type="checkbox" id="wastageAddExpChk" checked style="width:16px; height:16px;">
+            <span>खरीद लागत के बराबर नुकसान खर्च में भी लिखें</span>
+        </label>
+        <button type="button" id="btnConfirmWastage" class="danger" style="width:100%;">✓ नुकसान दर्ज करें</button>
+    </div>
+</div>
+
+<div id="cashCounterModal" class="modal">
+    <div class="modal-box" style="max-width:420px;">
+        <div class="modal-header">
+            <h3>💵 गल्ला / नोट गिनती कैलकुलेटर</h3>
+            <button type="button" class="outline" data-close="cashCounterModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <div class="grid-2" style="gap:8px; margin-bottom:10px;">
+            <div><label class="field-lbl">₹500 ×</label><input type="number" class="denom-inp" data-denom="500" min="0" step="1" placeholder="0"></div>
+            <div><label class="field-lbl">₹200 ×</label><input type="number" class="denom-inp" data-denom="200" min="0" step="1" placeholder="0"></div>
+            <div><label class="field-lbl">₹100 ×</label><input type="number" class="denom-inp" data-denom="100" min="0" step="1" placeholder="0"></div>
+            <div><label class="field-lbl">₹50 ×</label><input type="number" class="denom-inp" data-denom="50" min="0" step="1" placeholder="0"></div>
+            <div><label class="field-lbl">₹20 ×</label><input type="number" class="denom-inp" data-denom="20" min="0" step="1" placeholder="0"></div>
+            <div><label class="field-lbl">₹10 ×</label><input type="number" class="denom-inp" data-denom="10" min="0" step="1" placeholder="0"></div>
+            <div style="grid-column:1 / -1;"><label class="field-lbl">सिक्के / अन्य कैश (₹)</label><input type="number" class="denom-inp" data-denom="1" min="0" step="1" placeholder="0"></div>
+        </div>
+        <div id="cashCounterSummary" style="padding:10px 12px; border-radius:10px; background:var(--surface-sub); border:1px solid var(--border); font-size:13px; margin-bottom:10px;"></div>
+        <button type="button" id="btnResetCashCounter" class="outline" style="width:100%;">🔄 गिनती रीसेट करें</button>
+    </div>
+</div>
 
 <div id="bulkPriceModal" class="modal">
     <div class="modal-box" style="max-width:520px;">
@@ -1813,7 +1893,8 @@
             loginBtn.style.display = "none";
             signupBtn.style.display = "none";
             formWrap.style.display = "none";
-            if (typeof startRealtimeSync === "function" && !unsubscribeOrders) startRealtimeSync();
+            updateCloudBadge("☁️ जुड़ा", true);
+            if (typeof startRealtimeSync === "function" && (!unsubscribeOrders || !unsubscribeCloud)) startRealtimeSync();
         } else {
             badge.textContent = "लॉगिन नहीं";
             badge.className = "pill offline";
@@ -1821,6 +1902,9 @@
             loginBtn.style.display = "inline-flex";
             signupBtn.style.display = "inline-flex";
             formWrap.style.display = "grid";
+            if (unsubscribeCloud) { try { unsubscribeCloud(); } catch (e) {} unsubscribeCloud = null; }
+            if (unsubscribeOrders) { try { unsubscribeOrders(); } catch (e) {} unsubscribeOrders = null; }
+            if (window._firebaseBridge) updateCloudBadge("🔐 लॉगिन बाकी", false);
         }
     }
     window._updateAuthUI = updateAuthUI;
@@ -1904,8 +1988,19 @@
     let receiptFooter = safeGet('pos_receiptFooter', 'धन्यवाद! पुन: पधारें 🙏');
     let shopLogo = safeGet('pos_shopLogo', '');
     let deliveryAreaNote = safeGet('pos_deliveryAreaNote', '');
+    let shopLat = safeGet('pos_shopLat', '');
+    let shopLng = safeGet('pos_shopLng', '');
+    let maxDeliveryKm = parseFloat(safeGet('pos_maxDeliveryKm', '0')) || 0;
     let orderSoundEnabled = safeGet('pos_orderSoundEnabled', 'true') !== 'false';
     let loyaltyBook = safeJson('pos_loyalty_v1', {});
+    let loyaltyRupeesPerPoint = (() => {
+        const n = parseFloat(safeGet('pos_loyaltyRupeesPerPoint', '100'));
+        return (!isNaN(n) && n >= 0) ? n : 100;
+    })();
+    let loyaltyPointValue = (() => {
+        const n = parseFloat(safeGet('pos_loyaltyPointValue', '1'));
+        return (!isNaN(n) && n > 0) ? n : 1;
+    })();
     let auditLog = safeJson('pos_audit_v1', []);
     let staffMode = safeGet('pos_staffMode', 'false') === 'true';
     let purchaseDraft = [];
@@ -2076,7 +2171,7 @@
             promoTitle, promoSub, promoImg, promoBgColor, promoTitle2, promoSub2, promoTitle3, promoSub3, returnPolicyText, storePublicUrl, announcementText,
             shopTagline, shopAddress, shopHours, storeOpen, minOrderAmount, deliveryTimeText,
             codEnabled, upiOnlineEnabled, pickupEnabled, showFlashDeals, showBudgetShelf,
-            invoicePrefix, lowStockLimit, defaultGstRate, receiptFooter, shopLogo, deliveryAreaNote, orderSoundEnabled, openingCash, supplierBook,
+            invoicePrefix, lowStockLimit, defaultGstRate, receiptFooter, shopLogo, deliveryAreaNote, shopLat, shopLng, maxDeliveryKm, loyaltyRupeesPerPoint, loyaltyPointValue, orderSoundEnabled, openingCash, supplierBook,
             billHistory: billHistory.slice(0, 200),
             invoiceCounter, shopName, whatsappPhone, upiId, gstin,
             gstEnabled, gstMode, themeColor, shopCloudId, ownerPinHash,
@@ -2100,7 +2195,7 @@
             })
         );
         return {
-            shopName, shopTagline, shopAddress, shopHours, shopLogo, deliveryAreaNote, whatsappPhone, upiId, themeColor,
+            shopName, shopTagline, shopAddress, shopHours, shopLogo, deliveryAreaNote, shopLat, shopLng, maxDeliveryKm, loyaltyRupeesPerPoint, loyaltyPointValue, whatsappPhone, upiId, themeColor,
             storeOpen, minOrderAmount, deliveryTimeText,
             deliveryFee, freeDeliveryMin, codEnabled, upiOnlineEnabled, pickupEnabled,
             couponCode: hideCouponsPublic ? '' : couponCode,
@@ -2178,8 +2273,13 @@
         safeSet('pos_receiptFooter', receiptFooter);
         safeSet('pos_shopLogo', shopLogo);
         safeSet('pos_deliveryAreaNote', deliveryAreaNote);
+        safeSet('pos_shopLat', String(shopLat || ''));
+        safeSet('pos_shopLng', String(shopLng || ''));
+        safeSet('pos_maxDeliveryKm', String(maxDeliveryKm || 0));
         safeSet('pos_orderSoundEnabled', String(orderSoundEnabled));
         safeSet('pos_loyalty_v1', JSON.stringify(loyaltyBook));
+        safeSet('pos_loyaltyRupeesPerPoint', String(loyaltyRupeesPerPoint));
+        safeSet('pos_loyaltyPointValue', String(loyaltyPointValue));
         safeSet('pos_audit_v1', JSON.stringify(auditLog));
         safeSet('pos_openingCash', String(openingCash));
         safeSet('pos_suppliers', JSON.stringify(supplierBook.slice(0, 200)));
@@ -2283,6 +2383,17 @@
         if (d.receiptFooter !== undefined) receiptFooter = d.receiptFooter;
         if (d.shopLogo !== undefined) shopLogo = d.shopLogo;
         if (d.deliveryAreaNote !== undefined) deliveryAreaNote = d.deliveryAreaNote;
+        if (d.shopLat !== undefined) shopLat = String(d.shopLat || '');
+        if (d.shopLng !== undefined) shopLng = String(d.shopLng || '');
+        if (d.maxDeliveryKm !== undefined) maxDeliveryKm = parseFloat(d.maxDeliveryKm) || 0;
+        if (d.loyaltyRupeesPerPoint !== undefined) {
+            const n = parseFloat(d.loyaltyRupeesPerPoint);
+            if (!isNaN(n) && n >= 0) loyaltyRupeesPerPoint = n;
+        }
+        if (d.loyaltyPointValue !== undefined) {
+            const n = parseFloat(d.loyaltyPointValue);
+            if (!isNaN(n) && n > 0) loyaltyPointValue = n;
+        }
         if (d.orderSoundEnabled !== undefined) orderSoundEnabled = !!d.orderSoundEnabled;
         if (d.openingCash !== undefined) openingCash = Number(d.openingCash) || 0;
         if (Array.isArray(d.supplierBook)) supplierBook = d.supplierBook;
@@ -2317,12 +2428,14 @@
             unsubscribeCloud = window._firebaseBridge.subscribe(
                 shopCloudId,
                 d => {
+                    updateCloudBadge("☁️ जुड़ा", true);
                     if (!d || d.updatedBy === DEVICE_ID) return;
                     if (d.updatedAtMs && d.updatedAtMs <= lastLocalSaveTs) return;
                     applyRemoteData(d, true);
                     showToast("दूसरे फोन से नया अपडेट सिंक हुआ ☁️");
                 },
                 err => {
+                    if (unsubscribeCloud) { try { unsubscribeCloud(); } catch (e) {} unsubscribeCloud = null; }
                     updateCloudBadge("📱 लोकल", false);
                     setCloudFeedback("लाइव सिंक रुका: " + explainFirebaseError(err), true);
                 }
@@ -2330,6 +2443,7 @@
             if (unsubscribeOrders) { try { unsubscribeOrders(); } catch (e) {} unsubscribeOrders = null; }
             if (window._firebaseBridge.subscribeOrders) {
                 unsubscribeOrders = window._firebaseBridge.subscribeOrders(shopCloudId, list => {
+                    updateCloudBadge("☁️ जुड़ा", true);
                     const prevIds = knownOrderIds;
                     const newIds = new Set(list.map(o => o.id));
                     if (prevIds !== null) {
@@ -2337,6 +2451,14 @@
                         if (hasNewPending) {
                             playOrderAlertSound();
                             showToast("🔔 नया ऑनलाइन ऑर्डर आया है!");
+                            const newest = list.find(o => o.status === 'pending' && !prevIds.has(o.id));
+                            if (newest && 'Notification' in window && Notification.permission === 'granted') {
+                                try {
+                                    new Notification('🔔 नया ऑनलाइन ऑर्डर!', {
+                                        body: `${newest.customerName || 'ग्राहक'} • ₹${Number(newest.total || 0).toFixed(0)} (${(newest.payMode || 'cod').toUpperCase()})`
+                                    });
+                                } catch (e) {}
+                            }
                         }
                     }
                     knownOrderIds = newIds;
@@ -2344,6 +2466,7 @@
                     saveLocalOnly();
                     updateFloatingCart();
                 }, err => {
+                    if (unsubscribeOrders) { try { unsubscribeOrders(); } catch (e) {} unsubscribeOrders = null; }
                     setCloudFeedback("ऑर्डर सिंक रुका: " + explainFirebaseError(err), true);
                 });
             }
@@ -3183,9 +3306,20 @@
         document.getElementById("invoiceCounterInput").value = invoiceCounter;
         document.getElementById("lowStockLimitInput").value = lowStockLimit;
         document.getElementById("defaultGstRateInput").value = String(defaultGstRate);
+        const lrpEl = document.getElementById("loyaltyRupeesPerPointInput");
+        if (lrpEl) lrpEl.value = String(loyaltyRupeesPerPoint);
+        const lpvEl = document.getElementById("loyaltyPointValueInput");
+        if (lpvEl) lpvEl.value = String(loyaltyPointValue);
         document.getElementById("receiptFooterInput").value = receiptFooter;
         document.getElementById("customThemeColorInput").value = themeColor || "#059669";
         document.getElementById("deliveryAreaInput").value = deliveryAreaNote;
+        const kmInp = document.getElementById("maxDeliveryKmInput");
+        if (kmInp) kmInp.value = maxDeliveryKm > 0 ? String(maxDeliveryKm) : "";
+        const gpsSt = document.getElementById("shopGpsStatus");
+        if (gpsSt) {
+            gpsSt.style.color = (shopLat && shopLng) ? "#059669" : "var(--muted)";
+            gpsSt.textContent = (shopLat && shopLng) ? `✅ सेव्ड: ${shopLat}, ${shopLng}` : "अभी दुकान की लोकेशन सेव नहीं है";
+        }
         document.getElementById("orderSoundToggle").checked = orderSoundEnabled;
         document.getElementById("promoTitle2Input").value = promoTitle2;
         document.getElementById("promoSub2Input").value = promoSub2;
@@ -4417,7 +4551,7 @@
                     ${rateMismatch ? `<div style="font-size:11.5px; color:#dc2626; font-weight:800; background:#fef2f2; border:1px solid #fecaca; padding:3px 7px; border-radius:6px;">⚠️ रेट अंतर चेतावनी: ऑर्डर ₹${ordSub.toFixed(0)} जबकि असली POS रेट ₹${expectedSub.toFixed(0)}</div>` : ""}
                     ${ord.utr ? `<div style="font-size:11.5px; color:#1d4ed8; font-weight:700;">💳 UPI UTR/Ref: #${escapeHtml(ord.utr)} (अपने UPI ऐप में चेक करें)</div>` : ""}
                     ${st === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
-                    <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')} • कुल: <b>₹${Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
+                    <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')}${ord.distanceKm !== undefined && ord.distanceKm !== null && ord.distanceKm !== '' ? ` • 📏 <b>${Number(ord.distanceKm).toFixed(1)} किमी</b>` : ''} • कुल: <b>₹${Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
                     ${(ord.locationUrl && /^https:\/\/(maps\.google\.|www\.google\.com\/maps|maps\.app\.goo\.gl)/.test(String(ord.locationUrl))) ? `<div><a href="${escapeHtml(ord.locationUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:800; text-decoration:none;">🗺️ ग्राहक की लाइव लोकेशन खोलें (Google Maps)</a></div>` : ''}
                     <div style="display:flex; gap:5px; width:100%; flex-wrap:wrap; align-items:center;">
                         ${isPending ? `<button type="button" class="blue" data-ord-status="confirmed" data-ord-idx="${idx}" style="padding:6px 9px; font-size:11.5px;">${ord.payMode === 'upi' ? '✅ पेमेंट कन्फर्म' : '✅ ऑर्डर कन्फर्म'}</button>` : ''}
@@ -4671,14 +4805,30 @@
             const ord = onlineOrders[Number(sb.dataset.ordIdx)];
             const st = sb.dataset.ordStatus;
             if (!ord) return;
+            const prevSt = ord.status;
             ord.status = st;
+            let stockChanged = false;
+            if ((st === 'packed' || st === 'out' || st === 'delivered') && !ord.stockDeducted && prevSt !== 'billed') {
+                (ord.items || []).forEach(oi => {
+                    const inv = inventory.find(x => x.name === oi.name);
+                    if (!inv) return;
+                    const q = Number(oi.quantity || 0);
+                    if (q > 0) {
+                        inv.stock = Math.max(0, Math.round((inv.stock - q) * 1000) / 1000);
+                        logStockMove(inv.name, -q, 'ऑनलाइन ऑर्डर');
+                        stockChanged = true;
+                    }
+                });
+                ord.stockDeducted = true;
+            }
             if (window._firebaseBridge && window._firebaseBridge.updateOrderStatus && ord.id) {
                 try { await window._firebaseBridge.updateOrderStatus(shopCloudId, ord.id, st); } catch (err) {}
             }
-            saveLocalOnly();
+            if (stockChanged) saveData();
+            else saveLocalOnly();
             renderOnlineOrdersModal();
             updateFloatingCart();
-            showToast("ऑर्डर स्टेटस अपडेट हो गया ✓");
+            showToast(stockChanged ? "स्टेटस अपडेट हुआ और स्टॉक कम हो गया ✓" : "ऑर्डर स्टेटस अपडेट हो गया ✓");
         } else if (e.target.closest("[data-ord-cancel]")) {
             const cb = e.target.closest("[data-ord-cancel]");
             const ordIdx = Number(cb.dataset.ordCancel);
@@ -4806,7 +4956,7 @@
                 loyaltyBook[customerPhone] = Math.max(0, (loyaltyBook[customerPhone] || 0) - pendingLoyaltyRedeem);
                 pendingLoyaltyRedeem = 0;
             }
-            const earned = Math.floor(totals.finalTotal / 100);
+            const earned = loyaltyRupeesPerPoint > 0 ? Math.floor(totals.finalTotal / loyaltyRupeesPerPoint) : 0;
             if (earned > 0) loyaltyBook[customerPhone] = (loyaltyBook[customerPhone] || 0) + earned;
         }
         playPosBeep('bill');
@@ -5118,6 +5268,97 @@
         const btn = document.getElementById(id);
         if (btn) btn.addEventListener("click", () => document.getElementById("btnSaveSettings").click());
     });
+    document.getElementById("btnWaUdharStatement").addEventListener("click", () => {
+        if (!pendingUdharLedgerKey || !udharBook[pendingUdharLedgerKey]) return;
+        const entry = udharBook[pendingUdharLedgerKey];
+        const ph = normalizePhone(entry.phone || pendingUdharLedgerKey);
+        const ledger = Array.isArray(entry.ledger) ? entry.ledger : [];
+        let txt = `नमस्ते *${entry.name}* जी,\n*${shopName}* से आपका उधार खाता स्टेटमेंट:\n\n`;
+        if (ledger.length === 0) {
+            txt += `कोई पुराना लेन-देन दर्ज नहीं है।\n`;
+        } else {
+            ledger.slice(0, 25).forEach(tx => {
+                txt += `• ${tx.dateTime || ''} — ${tx.note || (tx.type === 'payment' ? 'जमा' : 'उधार')}: ${tx.type === 'payment' ? '−' : '+'}₹${Number(tx.amount).toFixed(0)}\n`;
+            });
+        }
+        txt += `\n*कुल शेष बकाया: ₹${(parseFloat(entry.due) || 0).toFixed(2)}*\nकृपया समय पर भुगतान करें। धन्यवाद 🙏`;
+        const url = ph.length === 10 ? `https://wa.me/91${ph}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("btnEnablePushNotif").addEventListener("click", async () => {
+        if (!('Notification' in window)) { showToast("इस ब्राउज़र में नोटिफिकेशन सपोर्ट नहीं है"); return; }
+        try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+                new Notification(shopName, { body: "🔔 ऑनलाइन ऑर्डर नोटिफिकेशन चालू हो गए हैं!" });
+                showToast("ऑर्डर नोटिफिकेशन चालू हो गए ✓");
+            } else {
+                showToast("नोटिफिकेशन अनुमति नहीं मिली");
+            }
+        } catch (e) { showToast("नोटिफिकेशन चालू नहीं हो सका"); }
+    });
+
+    document.getElementById("btnOpenWastageModal").addEventListener("click", () => {
+        const sel = document.getElementById("wastageItemSelect");
+        sel.innerHTML = inventory.map((it, idx) => `<option value="${idx}">${escapeHtml(it.name)} (स्टॉक: ${it.stock} ${escapeHtml(it.unit || '')})</option>`).join('');
+        document.getElementById("wastageQtyInput").value = "1";
+        document.getElementById("wastageModal").classList.add("open");
+    });
+    document.getElementById("btnConfirmWastage").addEventListener("click", () => {
+        const idx = Number(document.getElementById("wastageItemSelect").value);
+        const inv = inventory[idx];
+        const qty = parseFloat(document.getElementById("wastageQtyInput").value);
+        const reason = document.getElementById("wastageReasonSelect").value || "नुकसान";
+        if (!inv || !qty || qty <= 0) { showToast("सही सामान और मात्रा डालें"); return; }
+        const actualQty = Math.min(inv.stock, qty);
+        inv.stock = Math.max(0, Math.round((inv.stock - actualQty) * 1000) / 1000);
+        logStockMove(inv.name, -actualQty, 'नुकसान: ' + reason);
+        if (document.getElementById("wastageAddExpChk").checked && Number(inv.costPrice) > 0) {
+            const lossAmt = Math.round(Number(inv.costPrice) * actualQty * 100) / 100;
+            if (lossAmt > 0) {
+                expenses.unshift({
+                    title: `नुकसान (${inv.name} × ${actualQty} - ${reason})`,
+                    amount: lossAmt,
+                    isoDate: new Date().toLocaleDateString('en-CA'),
+                    dateTime: new Date().toLocaleDateString('hi-IN')
+                });
+            }
+        }
+        document.getElementById("wastageModal").classList.remove("open");
+        saveData();
+        showToast(`${inv.name} का नुकसान दर्ज हुआ और स्टॉक घटा ✓`);
+    });
+
+    function updateCashCounterUI() {
+        let total = 0;
+        document.querySelectorAll(".denom-inp").forEach(inp => {
+            const d = Number(inp.dataset.denom || 0);
+            const cnt = Math.max(0, parseFloat(inp.value) || 0);
+            total += d * cnt;
+        });
+        const todayIso = new Date().toLocaleDateString('en-CA');
+        const todayCashSales = salesLog.filter(x => x.isoDate === todayIso && x.mode === 'cash').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        const todayExp = expenses.filter(x => x.isoDate === todayIso).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        const expected = Math.round((openingCash + todayCashSales - todayExp) * 100) / 100;
+        const diff = Math.round((total - expected) * 100) / 100;
+        const diffTxt = diff === 0 ? '<span style="color:#059669;">✅ गल्ला बिल्कुल सही मिला!</span>' : (diff > 0 ? `<span style="color:#2563eb;">➕ ₹${diff.toFixed(0)} ज़्यादा (Excess)</span>` : `<span style="color:#dc2626;">⚠️ ₹${Math.abs(diff).toFixed(0)} कम (Short)</span>`);
+        document.getElementById("cashCounterSummary").innerHTML = `
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>गिनती में कुल कैश:</span><b style="font-size:16px; color:var(--brand-dark);">₹${total.toFixed(0)}</b></div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>हिसाब के अनुसार ड्रॉअर:</span><b>₹${expected.toFixed(0)}</b></div>
+            <div style="padding-top:4px; border-top:1px dashed var(--border); font-weight:800;">${diffTxt}</div>
+        `;
+    }
+    document.getElementById("btnOpenCashCounter").addEventListener("click", () => {
+        updateCashCounterUI();
+        document.getElementById("cashCounterModal").classList.add("open");
+    });
+    document.querySelectorAll(".denom-inp").forEach(inp => inp.addEventListener("input", updateCashCounterUI));
+    document.getElementById("btnResetCashCounter").addEventListener("click", () => {
+        document.querySelectorAll(".denom-inp").forEach(inp => { inp.value = ""; });
+        updateCashCounterUI();
+    });
+
     document.getElementById("btnPrintUdharLedger").addEventListener("click", () => {
         document.body.classList.add("printing-udhar");
         const cleanup = () => document.body.classList.remove("printing-udhar");
@@ -5125,16 +5366,49 @@
         setTimeout(cleanup, 2500);
         window.print();
     });
-    ["shopNameInput", "shopTaglineInput", "shopAddressInput", "deliveryAreaInput", "phoneInput", "upiIdInput", "gstinInput"].forEach(id => {
+    document.getElementById("btnSetShopGps").addEventListener("click", () => {
+        const gpsSt = document.getElementById("shopGpsStatus");
+        if (!navigator.geolocation) { showToast("इस डिवाइस में GPS उपलब्ध नहीं है"); return; }
+        gpsSt.style.color = "#d97706";
+        gpsSt.textContent = "⏳ दुकान की लोकेशन ली जा रही है...";
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                shopLat = pos.coords.latitude.toFixed(6);
+                shopLng = pos.coords.longitude.toFixed(6);
+                saveData();
+                showToast("दुकान की GPS लोकेशन सेव हो गई ✓");
+            },
+            () => {
+                gpsSt.style.color = "#dc2626";
+                gpsSt.textContent = "⚠️ लोकेशन अनुमति नहीं मिली — फोन की Location चालू करें।";
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+    document.getElementById("btnClearShopGps").addEventListener("click", () => {
+        shopLat = ""; shopLng = "";
+        saveData();
+        showToast("दुकान की GPS लोकेशन हटा दी गई");
+    });
+    document.getElementById("maxDeliveryKmInput").addEventListener("change", () => {
+        maxDeliveryKm = Math.max(0, parseFloat(document.getElementById("maxDeliveryKmInput").value) || 0);
+        saveData();
+    });
+    ["shopNameInput", "shopTaglineInput", "shopAddressInput", "deliveryAreaInput", "phoneInput", "upiIdInput", "gstinInput", "loyaltyRupeesPerPointInput", "loyaltyPointValueInput"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener("change", () => {
             shopName = document.getElementById("shopNameInput").value.trim() || "Shiv Kirana Store";
             shopTagline = document.getElementById("shopTaglineInput").value.trim() || "ताज़ा राशन • सीधे दुकान से होम डिलीवरी";
             shopAddress = document.getElementById("shopAddressInput").value.trim();
             deliveryAreaNote = document.getElementById("deliveryAreaInput").value.trim();
+        maxDeliveryKm = Math.max(0, parseFloat((document.getElementById("maxDeliveryKmInput") || {}).value) || 0);
             whatsappPhone = document.getElementById("phoneInput").value.trim();
             upiId = document.getElementById("upiIdInput").value.trim();
             gstin = document.getElementById("gstinInput").value.trim().toUpperCase();
+            const lrpQ = parseFloat((document.getElementById("loyaltyRupeesPerPointInput") || {}).value);
+            if (!isNaN(lrpQ) && lrpQ >= 0) loyaltyRupeesPerPoint = lrpQ;
+            const lpvQ = parseFloat((document.getElementById("loyaltyPointValueInput") || {}).value);
+            if (!isNaN(lpvQ) && lpvQ > 0) loyaltyPointValue = lpvQ;
             saveData();
         });
     });
@@ -5199,6 +5473,10 @@
         if (!isNaN(nextInv) && nextInv >= 1) invoiceCounter = nextInv;
         lowStockLimit = Math.max(1, parseInt(document.getElementById("lowStockLimitInput").value, 10) || 5);
         defaultGstRate = parseInt(document.getElementById("defaultGstRateInput").value, 10) || 0;
+        const lrpRaw = parseFloat((document.getElementById("loyaltyRupeesPerPointInput") || {}).value);
+        loyaltyRupeesPerPoint = (!isNaN(lrpRaw) && lrpRaw >= 0) ? lrpRaw : 100;
+        const lpvRaw = parseFloat((document.getElementById("loyaltyPointValueInput") || {}).value);
+        loyaltyPointValue = (!isNaN(lpvRaw) && lpvRaw > 0) ? lpvRaw : 1;
         receiptFooter = document.getElementById("receiptFooterInput").value.trim() || "धन्यवाद! पुन: पधारें 🙏";
         deliveryAreaNote = document.getElementById("deliveryAreaInput").value.trim();
         orderSoundEnabled = document.getElementById("orderSoundToggle").checked;
@@ -5650,9 +5928,10 @@
         if (!bar || !txt) return;
         const ph = normalizePhone(document.getElementById("customerPhone").value);
         const pts = ph.length === 10 ? (loyaltyBook[ph] || 0) : 0;
-        if (pts >= 10) {
+        if (pts >= 1 && loyaltyPointValue > 0) {
+            const maxDisc = Math.round(pts * loyaltyPointValue * 100) / 100;
             bar.style.display = "flex";
-            txt.textContent = `⭐ ${pts} लॉयल्टी पॉइंट्स उपलब्ध (₹${pts} छूट)`;
+            txt.textContent = `⭐ ${pts} लॉयल्टी पॉइंट्स उपलब्ध (₹${maxDisc} छूट • 1 pt = ₹${loyaltyPointValue})`;
         } else {
             bar.style.display = "none";
         }
@@ -5661,14 +5940,20 @@
     document.getElementById("btnRedeemLoyalty").addEventListener("click", () => {
         const ph = normalizePhone(document.getElementById("customerPhone").value);
         const pts = ph.length === 10 ? (loyaltyBook[ph] || 0) : 0;
-        if (pts < 10) return;
+        if (pts < 1 || loyaltyPointValue <= 0) return;
         const curDisc = parseFloat(document.getElementById("discountInput").value) || 0;
         const tot = getFinalTotal().finalTotal + curDisc;
-        const redeem = Math.min(pts, Math.floor(tot));
-        pendingLoyaltyRedeem = redeem;
-        document.getElementById("discountInput").value = String(redeem);
+        const maxPtsForBill = Math.floor(tot / loyaltyPointValue);
+        const redeemPts = Math.min(pts, maxPtsForBill);
+        if (redeemPts <= 0) {
+            showToast(`बिल राशि कम है (न्यूनतम ₹${loyaltyPointValue} ज़रूरी)`);
+            return;
+        }
+        const discAmt = Math.round(redeemPts * loyaltyPointValue * 100) / 100;
+        pendingLoyaltyRedeem = redeemPts;
+        document.getElementById("discountInput").value = String(discAmt);
         renderCartModal();
-        showToast(`🎁 ${redeem} पॉइंट्स (₹${redeem} छूट) लागू!`);
+        showToast(`🎁 ${redeemPts} पॉइंट्स (₹${discAmt} छूट) लागू!`);
     });
 
     // Barcode & Price Sticker Generator
@@ -6449,7 +6734,7 @@
         try {
             const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js");
             const { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, query, orderBy, limit, updateDoc } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
-            const { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
+            const { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
 
             const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
             if (location.protocol === "http:" || location.protocol === "https:") {
@@ -6460,10 +6745,7 @@
             }
             const db = getFirestore(app);
             const auth = getAuth(app);
-
-            onAuthStateChanged(auth, user => {
-                if (window._updateAuthUI) window._updateAuthUI(user ? user.email : null);
-            });
+            try { await setPersistence(auth, browserLocalPersistence); } catch (e) {}
 
             window._firebaseInitError = "";
             window._firebaseBridge = {
@@ -6490,8 +6772,19 @@
                 signup: (email, pass) => createUserWithEmailAndPassword(auth, email, pass),
                 logout: () => signOut(auth)
             };
-            if (window._updateCloudBadge) window._updateCloudBadge("☁️ जुड़ा", true);
-            if (window._startRealtimeSync) window._startRealtimeSync();
+            onAuthStateChanged(auth, user => {
+                if (window._updateAuthUI) window._updateAuthUI(user ? user.email : null);
+            });
+            const initialUser = await new Promise(resolve => {
+                const unsub = onAuthStateChanged(auth, u => { unsub(); resolve(u); });
+                setTimeout(() => resolve(auth.currentUser || null), 1500);
+            });
+            if (initialUser) {
+                if (window._updateCloudBadge) window._updateCloudBadge("☁️ जुड़ा", true);
+                if (window._startRealtimeSync) window._startRealtimeSync();
+            } else {
+                if (window._updateCloudBadge) window._updateCloudBadge("🔐 लॉगिन बाकी", false);
+            }
         } catch (e) {
             window._firebaseInitError = (e && e.message) ? e.message : "Network/Offline";
             if (window._updateCloudBadge) window._updateCloudBadge("📱 लोकल", false);
