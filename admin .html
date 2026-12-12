@@ -260,6 +260,11 @@
             body.printing-sticker #printableReceipt, body.printing-sticker #printableReceipt * { visibility: hidden !important; }
             body.printing-sticker #stickerPreviewBox, body.printing-sticker #stickerPreviewBox * { visibility: visible !important; }
             body.printing-sticker #stickerPreviewBox { position: fixed !important; left: 50%; top: 20px; transform: translateX(-50%); border: none !important; }
+            body.printing-udhar #printableReceipt, body.printing-udhar #printableReceipt * { visibility: hidden !important; }
+            body.printing-udhar #udharLedgerModal, body.printing-udhar #udharLedgerModal * { visibility: visible !important; }
+            body.printing-udhar #udharLedgerModal { position: fixed !important; inset: 0 !important; background: #fff !important; display: block !important; padding: 12px !important; }
+            body.printing-udhar #udharLedgerModal .modal-box { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; }
+            body.printing-udhar #udharLedgerList { max-height: none !important; overflow: visible !important; }
         }
         .shortcut-bar { display:none; margin-top:10px; padding:7px 12px; border-radius:10px; background:var(--surface-sub); border:1px solid var(--border); font-size:11.5px; color:var(--muted); text-align:center; }
         @media (min-width: 920px) { .shortcut-bar { display:block; } }
@@ -602,6 +607,13 @@
                     <button id="btnWaReportSummary" type="button" style="background:#25D366; padding:7px 11px; font-size:12px;">💬 रिपोर्ट WhatsApp</button>
                 </div>
             </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+                <label for="reportFromDate" style="font-size:12px; font-weight:700;">कब से:</label>
+                <input type="date" id="reportFromDate" style="max-width:148px; padding:5px 8px; font-size:12px;">
+                <label for="reportToDate" style="font-size:12px; font-weight:700;">कब तक:</label>
+                <input type="date" id="reportToDate" style="max-width:148px; padding:5px 8px; font-size:12px;">
+                <button type="button" id="btnApplyDateRange" class="outline" style="padding:6px 11px; font-size:12px;">🔍 रेंज लागू करें</button>
+            </div>
         </div>
 
         <div class="kpi-grid">
@@ -757,6 +769,9 @@
                         </label>
                     </div>
                 </div>
+                <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+                    <button type="button" id="btnSaveIdentityQuick" class="blue" style="padding:8px 14px; font-size:12.5px;">💾 पहचान व थीम सेव करें ✓</button>
+                </div>
             </div>
         </details>
 
@@ -881,6 +896,9 @@
                         </div>
                     </div>
                 </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                    <button type="button" id="btnSaveSec2Quick" class="blue" style="padding:8px 14px; font-size:12.5px;">💾 ऑनलाइन स्टोर व बैनर सेव करें ✓</button>
+                </div>
             </div>
         </details>
 
@@ -933,6 +951,9 @@
                         <input type="text" id="receiptFooterInput" placeholder="धन्यवाद! पुन: पधारें 🙏">
                     </div>
                 </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                    <button type="button" id="btnSaveSec3Quick" class="blue" style="padding:8px 14px; font-size:12.5px;">💾 बिल व GST नियम सेव करें ✓</button>
+                </div>
             </div>
         </details>
 
@@ -967,6 +988,9 @@
                     <button id="btnSaveStaffPin" type="button" class="outline">👤 Staff PIN सेव करें</button>
                     <button id="btnTestSound" type="button" class="outline">🔔 साउंड टेस्ट</button>
                     <button id="btnResetTestBills" type="button" class="danger">🧹 टेस्ट बिल साफ करें</button>
+                </div>
+                <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                    <button type="button" id="btnSaveSec4Quick" class="blue" style="padding:8px 14px; font-size:12.5px;">💾 सुरक्षा व क्लाउड सेटिंग्स सेव करें ✓</button>
                 </div>
             </div>
         </details>
@@ -1071,10 +1095,13 @@
     <div class="modal-box">
         <div class="modal-header">
             <h3 id="udharLedgerTitle">📖 उधार पासबुक</h3>
-            <button type="button" class="outline" data-close="udharLedgerModal" style="padding:5px 10px;">✕</button>
+            <div class="no-print" style="display:flex; gap:6px; align-items:center;">
+                <button type="button" id="btnPrintUdharLedger" class="outline" style="padding:5px 10px; font-size:12px;">🖨️ लेजर प्रिंट / PDF</button>
+                <button type="button" class="outline" data-close="udharLedgerModal" style="padding:5px 10px;">✕</button>
+            </div>
         </div>
         <div id="udharLedgerSummary" class="mb-10" style="padding:9px 11px; border-radius:10px; background:var(--surface-sub); border:1px solid var(--border); font-size:12.5px;"></div>
-        <div class="owner-only" style="display:flex; gap:6px; align-items:center; margin-bottom:10px;">
+        <div class="owner-only no-print" style="display:flex; gap:6px; align-items:center; margin-bottom:10px;">
             <input type="number" id="udharCustLimitInput" min="0" step="100" placeholder="उधार सीमा (₹ जैसे 2000)" style="flex:1; font-size:12px;">
             <button type="button" id="btnSaveUdharLimit" class="outline" style="padding:7px 10px; font-size:12px;">सीमा सेव करें</button>
         </div>
@@ -1618,13 +1645,47 @@
 
 <!-- MODAL: CUSTOMER ONLINE ORDERS INBOX -->
 <div id="ordersModal" class="modal">
-    <div class="modal-content" style="max-width:480px;">
+    <div class="modal-content" style="max-width:540px;">
         <div class="modal-head">
             <h3>🛍️ ग्राहक के ऑनलाइन ऑर्डर</h3>
             <button type="button" class="outline" data-close="ordersModal" style="padding:5px 10px;">✕</button>
         </div>
-        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">ग्राहक स्टोरफ्रंट (index.html) से आने वाले ऑर्डर यहाँ लाइव दिखते हैं। "कार्ट में लें" दबाते ही तुरंत बिल बन जाएगा।</p>
-        <div id="onlineOrdersList" style="max-height:360px; overflow-y:auto; border:1px solid var(--border); border-radius:12px;"></div>
+        <div id="orderStatusTabs" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px;">
+            <button type="button" data-ord-tab="pending" class="blue" style="padding:5px 9px; font-size:11.5px;">🕒 नए (<span id="ordCntPending">0</span>)</button>
+            <button type="button" data-ord-tab="active" class="outline" style="padding:5px 9px; font-size:11.5px;">✅ चालू (<span id="ordCntActive">0</span>)</button>
+            <button type="button" data-ord-tab="delivered" class="outline" style="padding:5px 9px; font-size:11.5px;">🎉 डिलीवर (<span id="ordCntDelivered">0</span>)</button>
+            <button type="button" data-ord-tab="cancelled" class="outline" style="padding:5px 9px; font-size:11.5px;">❌ कैंसल (<span id="ordCntCancelled">0</span>)</button>
+            <button type="button" data-ord-tab="all" class="outline" style="padding:5px 9px; font-size:11.5px;">📋 सभी (<span id="ordCntAll">0</span>)</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+            <input type="search" id="onlineOrderSearchInput" placeholder="🔍 नाम, फोन, सामान या ऑर्डर ID खोजें..." style="flex:1; min-width:180px; padding:6px 10px; font-size:12px;">
+            <button type="button" id="btnClearOldOrders" class="outline owner-only" style="padding:6px 9px; font-size:11.5px; white-space:nowrap;">🧹 पुराने साफ करें</button>
+        </div>
+        <div id="onlineOrdersList" style="max-height:380px; overflow-y:auto; border:1px solid var(--border); border-radius:12px;"></div>
+    </div>
+</div>
+
+<!-- MODAL: ADMIN CANCEL ONLINE ORDER REASON -->
+<div id="adminCancelOrderModal" class="modal">
+    <div class="modal-content" style="max-width:380px;">
+        <div class="modal-head">
+            <h3>❌ ऑनलाइन ऑर्डर रद्द करें</h3>
+            <button type="button" class="outline" data-close="adminCancelOrderModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <label class="field-lbl" for="adminCancelReasonSel">रद्द करने का कारण चुनें:</label>
+        <select id="adminCancelReasonSel" class="mb-10">
+            <option value="स्टॉक उपलब्ध नहीं">स्टॉक उपलब्ध नहीं</option>
+            <option value="दुकान अभी बंद है">दुकान अभी बंद है</option>
+            <option value="डिलीवरी एरिया से बाहर">डिलीवरी एरिया से बाहर</option>
+            <option value="UPI पेमेंट प्राप्त नहीं हुआ">UPI पेमेंट प्राप्त नहीं हुआ</option>
+            <option value="ग्राहक से संपर्क नहीं हुआ">ग्राहक से संपर्क नहीं हुआ</option>
+            <option value="custom">अन्य कारण (खुद लिखें)</option>
+        </select>
+        <input type="text" id="adminCancelReasonCustom" class="mb-10" placeholder="कारण लिखें..." style="display:none;">
+        <div style="display:flex; gap:8px;">
+            <button type="button" class="outline" data-close="adminCancelOrderModal" style="flex:1;">वापस</button>
+            <button type="button" id="btnConfirmAdminCancelOrd" class="danger" style="flex:1;">रद्द करें ✓</button>
+        </div>
     </div>
 </div>
 
@@ -2932,9 +2993,17 @@
 
     function renderReportsView(range, customDate) {
         activeReportRange = range || activeReportRange;
+        const fromEl = document.getElementById("reportFromDate");
+        const toEl = document.getElementById("reportToDate");
+        let fromDate = fromEl ? fromEl.value : "";
+        let toDate = toEl ? toEl.value : "";
+        if (fromDate && toDate && fromDate > toDate) { const tmp = fromDate; fromDate = toDate; toDate = tmp; }
+
         document.querySelectorAll('#reportRangeBtns button').forEach(btn => {
-            btn.className = btn.dataset.range === activeReportRange && !customDate ? 'blue' : 'outline';
+            btn.className = (btn.dataset.range === activeReportRange && !customDate && activeReportRange !== 'range') ? 'blue' : 'outline';
         });
+        const rangeBtn = document.getElementById("btnApplyDateRange");
+        if (rangeBtn) rangeBtn.className = activeReportRange === 'range' ? 'blue' : 'outline';
 
         const todayStr = new Date().toLocaleDateString('en-CA');
         const now = new Date();
@@ -2943,6 +3012,12 @@
 
         const dateMatch = (d) => {
             if (customDate) return d === customDate;
+            if (activeReportRange === 'range' && (fromDate || toDate)) {
+                if (!d) return false;
+                if (fromDate && d < fromDate) return false;
+                if (toDate && d > toDate) return false;
+                return true;
+            }
             if (activeReportRange === 'today') return d === todayStr;
             if (activeReportRange === '7days') return d >= weekAgo && d <= todayStr;
             if (activeReportRange === 'month') return (d || "").startsWith(monthPrefix);
@@ -3321,8 +3396,25 @@
         if (mode === 'cash') updateLiveChange();
     }
 
+    function loadImageForCanvas(src) {
+        return new Promise(resolve => {
+            if (!src) { resolve(null); return; }
+            let done = false;
+            const finish = (val) => { if (!done) { done = true; resolve(val); } };
+            const timer = setTimeout(() => finish(null), 2000);
+            try {
+                const img = new Image();
+                if (/^https?:/i.test(src)) img.crossOrigin = "anonymous";
+                img.onload = () => { clearTimeout(timer); finish(img); };
+                img.onerror = () => { clearTimeout(timer); finish(null); };
+                img.src = src;
+            } catch (e) { clearTimeout(timer); finish(null); }
+        });
+    }
+
     // HD 2x Native Canvas PNG Receipt Generator (100% offline, zero external libs!)
-    function renderReceiptCanvas(bill) {
+    async function renderReceiptCanvas(bill) {
+        const logoImg = shopLogo ? await loadImageForCanvas(shopLogo) : null;
         const scale = 2;
         const w = 560;
         const rowH = 34;
@@ -3346,16 +3438,41 @@
         const brand = themeColor || "#059669";
         ctx.fillStyle = brand;
         ctx.fillRect(0, 0, w, 108);
-        ctx.fillStyle = "#ffffff";
+
+        let headerX = w / 2;
         ctx.textAlign = "center";
+        if (logoImg) {
+            const lx = 24, ly = 22, ls = 64, r = 12;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(lx + r, ly);
+            ctx.lineTo(lx + ls - r, ly);
+            ctx.quadraticCurveTo(lx + ls, ly, lx + ls, ly + r);
+            ctx.lineTo(lx + ls, ly + ls - r);
+            ctx.quadraticCurveTo(lx + ls, ly + ls, lx + ls - r, ly + ls);
+            ctx.lineTo(lx + r, ly + ls);
+            ctx.quadraticCurveTo(lx, ly + ls, lx, ly + ls - r);
+            ctx.lineTo(lx, ly + r);
+            ctx.quadraticCurveTo(lx, ly, lx + r, ly);
+            ctx.closePath();
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.clip();
+            ctx.drawImage(logoImg, lx, ly, ls, ls);
+            ctx.restore();
+            headerX = 102;
+            ctx.textAlign = "left";
+        }
+
+        ctx.fillStyle = "#ffffff";
         ctx.font = "bold 25px system-ui, sans-serif";
-        ctx.fillText(bill.shopName, w / 2, 40);
+        ctx.fillText(bill.shopName, headerX, 40, logoImg ? w - 122 : w - 40);
         ctx.font = "bold 13px system-ui, sans-serif";
         ctx.fillStyle = "rgba(255,255,255,0.92)";
-        ctx.fillText((bill.gstEnabled ? "TAX INVOICE" : "CASH MEMO") + "  •  " + bill.billNumber, w / 2, 66);
+        ctx.fillText((bill.gstEnabled ? "TAX INVOICE" : "CASH MEMO") + "  •  " + bill.billNumber, headerX, 66, logoImg ? w - 122 : w - 40);
         ctx.font = "12.5px system-ui, sans-serif";
         const subMeta = [bill.dateTime, bill.gstEnabled && bill.gstin ? "GSTIN: " + bill.gstin : "", (bill.fssaiNo || fssaiNo) ? "FSSAI: " + (bill.fssaiNo || fssaiNo) : "", shopAddress || ""].filter(Boolean).join(" • ");
-        ctx.fillText(subMeta.slice(0, 62), w / 2, 88);
+        ctx.fillText(subMeta.slice(0, 62), headerX, 88, logoImg ? w - 122 : w - 40);
 
         let y = 132;
         if (bill.customerName) {
@@ -3498,8 +3615,8 @@
         `;
     }
 
-    function downloadReceiptImage(bill) {
-        const canvas = renderReceiptCanvas(bill);
+    async function downloadReceiptImage(bill) {
+        const canvas = await renderReceiptCanvas(bill);
         const dataUrl = canvas.toDataURL("image/png");
         showPngPreviewInReceipt(bill, dataUrl);
         try {
@@ -3528,7 +3645,7 @@
             return;
         }
 
-        const canvas = renderReceiptCanvas(bill);
+        const canvas = await renderReceiptCanvas(bill);
         const dataUrl = canvas.toDataURL("image/png");
         showPngPreviewInReceipt(bill, dataUrl);
 
@@ -4191,15 +4308,89 @@
             `).join('');
         document.getElementById("heldModal").classList.add("open");
     }
-        function renderOnlineOrdersModal() {
+    let activeOrderTab = 'pending';
+
+    function formatOrderTime(ord) {
+        try {
+            const raw = ord.createdAt || ord.updatedAt || ord.dateTime || ord.time;
+            if (!raw) return '';
+            if (typeof raw === 'object' && typeof raw.toDate === 'function') {
+                return raw.toDate().toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            }
+            if (typeof raw === 'number' || (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw))) {
+                const dt = new Date(raw);
+                if (!isNaN(dt.getTime())) return dt.toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+            }
+            return String(raw);
+        } catch (e) { return ''; }
+    }
+
+    function getOrderStatusGroup(st) {
+        if (st === 'pending') return 'pending';
+        if (st === 'delivered') return 'delivered';
+        if (st === 'cancelled') return 'cancelled';
+        return 'active';
+    }
+
+    function getOrderStatusBadge(ord) {
+        const st = ord.status || 'pending';
+        if (st === 'pending') return `<span class="pill warn">${ord.payMode === 'upi' ? '🟡 पेमेंट वेरिफाई बाकी' : '🕒 मंजूरी बाकी'}</span>`;
+        if (st === 'confirmed') return `<span class="pill" style="background:#dcfce7; color:#166534;">✅ कन्फर्म</span>`;
+        if (st === 'packed') return `<span class="pill" style="background:#e0f2fe; color:#075985;">📦 पैक हो गया</span>`;
+        if (st === 'out') return `<span class="pill" style="background:#fef3c7; color:#92400e;">🛵 डिलीवरी के लिए निकला</span>`;
+        if (st === 'billed') return `<span class="pill" style="background:#ede9fe; color:#5b21b6;">🧾 बिल बन गया</span>`;
+        if (st === 'delivered') return `<span class="pill" style="background:#dcfce7; color:#15803d;">🎉 डिलीवर हो गया</span>`;
+        if (st === 'cancelled') return `<span class="pill" style="background:#fee2e2; color:#b91c1c;">❌ कैंसल</span>`;
+        return `<span class="pill">${escapeHtml(st)}</span>`;
+    }
+
+    function renderOnlineOrdersModal() {
         const box = document.getElementById("onlineOrdersList");
+        const counts = { pending: 0, active: 0, delivered: 0, cancelled: 0, all: onlineOrders.length };
+        onlineOrders.forEach(o => { counts[getOrderStatusGroup(o.status || 'pending')]++; });
+
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+        setTxt("ordCntPending", counts.pending);
+        setTxt("ordCntActive", counts.active);
+        setTxt("ordCntDelivered", counts.delivered);
+        setTxt("ordCntCancelled", counts.cancelled);
+        setTxt("ordCntAll", counts.all);
+
+        document.querySelectorAll('#orderStatusTabs [data-ord-tab]').forEach(btn => {
+            btn.className = btn.dataset.ordTab === activeOrderTab ? 'blue' : 'outline';
+        });
+
+        const searchEl = document.getElementById("onlineOrderSearchInput");
+        const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+
+        const filtered = onlineOrders
+            .map((ord, idx) => ({ ord, idx }))
+            .filter(({ ord }) => {
+                const grp = getOrderStatusGroup(ord.status || 'pending');
+                if (activeOrderTab !== 'all' && grp !== activeOrderTab) return false;
+                if (!q) return true;
+                const hay = [
+                    ord.customerName, ord.customerPhone, ord.id, ord.address,
+                    ...(ord.items || []).map(i => i.name)
+                ].filter(Boolean).join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+
         if (onlineOrders.length === 0) {
             box.innerHTML = '<div class="empty-state">अभी कोई ऑनलाइन ऑर्डर नहीं आया है।</div>';
             return;
         }
-        box.innerHTML = onlineOrders.map((ord, idx) => {
+        if (filtered.length === 0) {
+            const tabLabels = { pending: 'नए (Pending)', active: 'चालू / कन्फर्म', delivered: 'डिलीवर', cancelled: 'कैंसल', all: 'सभी' };
+            box.innerHTML = `<div class="empty-state">${q ? 'खोज से मेल खाने वाला कोई ऑर्डर नहीं मिला।' : `"${tabLabels[activeOrderTab] || ''}" टैब में अभी कोई ऑर्डर नहीं है।`}</div>`;
+            return;
+        }
+
+        box.innerHTML = filtered.map(({ ord, idx }) => {
             const itemsTxt = (ord.items || []).map(i => `${escapeHtml(i.name)} (${escapeHtml(formatCartQty(i))})`).join(', ');
-            const isPending = ord.status === 'pending';
+            const st = ord.status || 'pending';
+            const isPending = st === 'pending';
+            const isFinal = st === 'delivered' || st === 'cancelled';
             let expectedSub = 0, matchedAll = (ord.items || []).length > 0;
             (ord.items || []).forEach(oi => {
                 const inv = inventory.find(x => x.name === oi.name);
@@ -4210,26 +4401,33 @@
             });
             const ordSub = Number(ord.subTotal !== undefined ? ord.subTotal : ord.total || 0);
             const rateMismatch = matchedAll && expectedSub > 0 && ordSub < expectedSub - 1;
+            const timeTxt = formatOrderTime(ord);
+            const cleanTel = String(ord.customerPhone || '').replace(/\D/g, '');
+            const cardBg = isPending ? 'background:#fffbeb;' : (st === 'cancelled' ? 'background:#fef2f2;' : (st === 'delivered' ? 'background:#f0fdf4;' : ''));
             return `
-                <div class="list-row" style="align-items:flex-start; flex-direction:column; gap:6px; ${isPending ? 'background:#fffbeb;' : ''}">
-                    <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
-                        <b>${escapeHtml(ord.customerName)} (${escapeHtml(ord.customerPhone)})</b>
-                        <span class="pill ${isPending ? 'warn' : ''}">${isPending ? (ord.payMode === 'upi' ? '🟡 पेमेंट वेरिफाई बाकी' : '🕒 मंजूरी बाकी') : (ord.status === 'confirmed' ? '✅ कन्फर्म' : escapeHtml(ord.status))}</span>
+                <div class="list-row" style="align-items:flex-start; flex-direction:column; gap:6px; ${cardBg}">
+                    <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <div>
+                            <b>${escapeHtml(ord.customerName)} (${escapeHtml(ord.customerPhone)})</b>
+                            ${timeTxt ? `<div style="font-size:10.5px; color:var(--muted);">🕒 ${escapeHtml(timeTxt)}${ord.id ? ' • #' + escapeHtml(String(ord.id).slice(-6)) : ''}</div>` : ''}
+                        </div>
+                        ${getOrderStatusBadge(ord)}
                     </div>
                     <div style="font-size:12px; color:#334155;">${itemsTxt}</div>
                     ${rateMismatch ? `<div style="font-size:11.5px; color:#dc2626; font-weight:800; background:#fef2f2; border:1px solid #fecaca; padding:3px 7px; border-radius:6px;">⚠️ रेट अंतर चेतावनी: ऑर्डर ₹${ordSub.toFixed(0)} जबकि असली POS रेट ₹${expectedSub.toFixed(0)}</div>` : ""}
                     ${ord.utr ? `<div style="font-size:11.5px; color:#1d4ed8; font-weight:700;">💳 UPI UTR/Ref: #${escapeHtml(ord.utr)} (अपने UPI ऐप में चेक करें)</div>` : ""}
-                    ${ord.status === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
+                    ${st === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
                     <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')} • कुल: <b>₹${Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
                     ${(ord.locationUrl && /^https:\/\/(maps\.google\.|www\.google\.com\/maps|maps\.app\.goo\.gl)/.test(String(ord.locationUrl))) ? `<div><a href="${escapeHtml(ord.locationUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:800; text-decoration:none;">🗺️ ग्राहक की लाइव लोकेशन खोलें (Google Maps)</a></div>` : ''}
-                    <div style="display:flex; gap:5px; width:100%; flex-wrap:wrap;">
+                    <div style="display:flex; gap:5px; width:100%; flex-wrap:wrap; align-items:center;">
                         ${isPending ? `<button type="button" class="blue" data-ord-status="confirmed" data-ord-idx="${idx}" style="padding:6px 9px; font-size:11.5px;">${ord.payMode === 'upi' ? '✅ पेमेंट कन्फर्म' : '✅ ऑर्डर कन्फर्म'}</button>` : ''}
-                        <button type="button" data-ord-bill="${idx}" style="flex:1; padding:6px 10px; font-size:12px;">🧾 बिल बनाएं</button>
-                        <button type="button" class="outline" data-ord-status="packed" data-ord-idx="${idx}" style="padding:6px 8px; font-size:11.5px;">📦 पैक</button>
-                        <button type="button" class="outline" data-ord-status="out" data-ord-idx="${idx}" style="padding:6px 8px; font-size:11.5px;">🛵 निकला</button>
-                        <button type="button" class="outline" data-ord-status="delivered" data-ord-idx="${idx}" style="padding:6px 8px; font-size:11.5px;">✓ पूरा</button>
+                        ${(!isFinal && st !== "billed") ? `<button type="button" data-ord-bill="${idx}" style="flex:1; padding:6px 10px; font-size:12px;">🧾 बिल बनाएं</button>` : ""}
+                        ${(!isFinal && st !== 'packed' && st !== 'out') ? `<button type="button" class="outline" data-ord-status="packed" data-ord-idx="${idx}" style="padding:6px 8px; font-size:11.5px;">📦 पैक</button>` : ''}
+                        ${(!isFinal && st !== 'out') ? `<button type="button" class="outline" data-ord-status="out" data-ord-idx="${idx}" style="padding:6px 8px; font-size:11.5px;">🛵 निकला</button>` : ''}
+                        ${!isFinal ? `<button type="button" class="outline" data-ord-status="delivered" data-ord-idx="${idx}" style="padding:6px 8px; font-size:11.5px;">✓ पूरा</button>` : ''}
+                        ${cleanTel.length >= 10 ? `<a href="tel:${escapeHtml(cleanTel)}" class="outline" style="display:inline-flex; align-items:center; padding:6px 8px; font-size:11.5px; font-weight:700; border:1px solid var(--border); border-radius:8px; text-decoration:none; color:var(--text);">📞 कॉल</a>` : ''}
                         <button type="button" data-ord-wa="${idx}" style="background:#25D366; padding:6px 8px; font-size:11.5px;">💬 स्टेटस</button>
-                        <button type="button" class="danger" data-ord-cancel="${idx}" style="padding:6px 8px; font-size:11.5px;">❌ कैंसल</button>
+                        ${!isFinal ? `<button type="button" class="danger" data-ord-cancel="${idx}" style="padding:6px 8px; font-size:11.5px;">❌ कैंसल</button>` : ''}
                     </div>
                 </div>
             `;
@@ -4400,13 +4598,35 @@
         mLink.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
         document.head.appendChild(mLink);
     } catch (e) {}
-    document.getElementById("btnOpenOrders").addEventListener("click", () => { renderOnlineOrdersModal(); document.getElementById("ordersModal").classList.add("open"); });
+    document.getElementById("btnOpenOrders").addEventListener("click", () => { activeOrderTab = 'pending'; renderOnlineOrdersModal(); document.getElementById("ordersModal").classList.add("open"); });
+    document.getElementById("orderStatusTabs").addEventListener("click", e => {
+        const tb = e.target.closest("[data-ord-tab]");
+        if (!tb) return;
+        activeOrderTab = tb.dataset.ordTab;
+        renderOnlineOrdersModal();
+    });
+    document.getElementById("onlineOrderSearchInput").addEventListener("input", () => renderOnlineOrdersModal());
+    document.getElementById("btnClearOldOrders").addEventListener("click", () => {
+        const oldCount = onlineOrders.filter(o => o.status === 'delivered' || o.status === 'cancelled').length;
+        if (oldCount === 0) { showToast("साफ करने के लिए कोई डिलीवर या कैंसल ऑर्डर नहीं है"); return; }
+        openConfirm("पुराने ऑर्डर साफ करें?", `${oldCount} डिलीवर/कैंसल हो चुके ऑर्डर इस लिस्ट से हटा दिए जाएंगे।`, () => {
+            onlineOrders = onlineOrders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled');
+            saveLocalOnly();
+            renderOnlineOrdersModal();
+            updateFloatingCart();
+            showToast(`${oldCount} पुराने ऑर्डर साफ किए गए ✓`);
+        });
+    });
     document.getElementById("onlineOrdersList").addEventListener("click", async e => {
         const billBtn = e.target.closest("[data-ord-bill]");
         const doneBtn = e.target.closest("[data-ord-done]");
         if (billBtn) {
             const ord = onlineOrders[Number(billBtn.dataset.ordBill)];
             if (!ord) return;
+            if (ord.status === 'billed' || ord.status === 'delivered' || ord.status === 'cancelled') {
+                showToast("इस ऑर्डर का बिल पहले ही बन चुका है या रद्द है");
+                return;
+            }
             cart = (ord.items || []).map(it => {
                 const inv = inventory.find(x => x.name === it.name);
                 return {
@@ -4427,6 +4647,14 @@
             if (pmSel) {
                 pmSel.value = ord.payMode === 'udhar' ? 'udhar' : (ord.payMode === 'upi' ? 'upi' : 'cash');
                 pmSel.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            if (Number(ord.deliveryFee) > 0) {
+                cart.push({ name: "डिलीवरी चार्ज", price: Number(ord.deliveryFee), costPrice: 0, unit: "none", quantity: 1, gst: 0, isQuick: true });
+            }
+            const discEl = document.getElementById("discountInput");
+            if (discEl) {
+                discountMode = 'flat';
+                discEl.value = Number(ord.discount) > 0 ? String(Number(ord.discount)) : "0";
             }
             const noteEl = document.getElementById("billNoteInput");
             if (noteEl && ord.utr) noteEl.value = "ऑनलाइन UPI UTR #" + ord.utr;
@@ -4453,24 +4681,44 @@
             showToast("ऑर्डर स्टेटस अपडेट हो गया ✓");
         } else if (e.target.closest("[data-ord-cancel]")) {
             const cb = e.target.closest("[data-ord-cancel]");
-            const ord = onlineOrders[Number(cb.dataset.ordCancel)];
+            const ordIdx = Number(cb.dataset.ordCancel);
+            const ord = onlineOrders[ordIdx];
             if (!ord) return;
             if (staffMode && ownerPinHash) {
                 requirePin("ऑनलाइन ऑर्डर कैंसल करने के लिए Owner PIN डालें।", () => {
-                    const prev = staffMode; staffMode = false; cb.click(); staffMode = prev; applyRoleUI();
+                    window._pendingAdminCancelOrdIdx = ordIdx;
+                    document.getElementById("adminCancelOrderModal").classList.add("open");
                 });
                 return;
             }
-            ord.status = "cancelled";
-            ord.cancelReason = "स्टॉक उपलब्ध नहीं / दुकान द्वारा रद्द";
-            if (window._firebaseBridge && window._firebaseBridge.updateOrderStatus && ord.id) {
-                try { await window._firebaseBridge.updateOrderStatus(shopCloudId, ord.id, "cancelled"); } catch (err) {}
-            }
-            saveLocalOnly();
-            renderOnlineOrdersModal();
-            updateFloatingCart();
-            showToast("ऑर्डर कैंसल कर दिया गया");
+            window._pendingAdminCancelOrdIdx = ordIdx;
+            document.getElementById("adminCancelOrderModal").classList.add("open");
         }
+    });
+
+    document.getElementById("adminCancelReasonSel").addEventListener("change", e => {
+        const custInp = document.getElementById("adminCancelReasonCustom");
+        if (custInp) custInp.style.display = e.target.value === "custom" ? "block" : "none";
+    });
+    document.getElementById("btnConfirmAdminCancelOrd").addEventListener("click", async () => {
+        const idx = window._pendingAdminCancelOrdIdx;
+        if (idx === undefined || idx === null) return;
+        const ord = onlineOrders[idx];
+        if (!ord) return;
+        const selVal = document.getElementById("adminCancelReasonSel").value;
+        const customVal = (document.getElementById("adminCancelReasonCustom").value || "").trim();
+        const reason = (selVal === "custom" ? customVal : selVal) || "दुकान द्वारा रद्द";
+        ord.status = "cancelled";
+        ord.cancelReason = reason;
+        document.getElementById("adminCancelOrderModal").classList.remove("open");
+        window._pendingAdminCancelOrdIdx = null;
+        if (window._firebaseBridge && window._firebaseBridge.updateOrderStatus && ord.id) {
+            try { await window._firebaseBridge.updateOrderStatus(shopCloudId, ord.id, "cancelled", reason); } catch (err) {}
+        }
+        saveLocalOnly();
+        renderOnlineOrdersModal();
+        updateFloatingCart();
+        showToast("ऑर्डर कैंसल कर दिया गया");
     });
 
     document.getElementById("btnOpenHeld").addEventListener("click", openHeldModal);
@@ -4717,10 +4965,26 @@
     // Reports & Cancel/Return Bill Events
     document.getElementById("reportRangeBtns").addEventListener("click", e => {
         const b = e.target.closest("[data-range]");
-        if (b) { document.getElementById("reportCustomDate").value = ""; renderReportsView(b.dataset.range, ""); }
+        if (b) {
+            document.getElementById("reportCustomDate").value = "";
+            document.getElementById("reportFromDate").value = "";
+            document.getElementById("reportToDate").value = "";
+            renderReportsView(b.dataset.range, "");
+        }
     });
     document.getElementById("reportCustomDate").addEventListener("change", e => {
-        if (e.target.value) renderReportsView('custom', e.target.value);
+        if (e.target.value) {
+            document.getElementById("reportFromDate").value = "";
+            document.getElementById("reportToDate").value = "";
+            renderReportsView('custom', e.target.value);
+        }
+    });
+    document.getElementById("btnApplyDateRange").addEventListener("click", () => {
+        const from = document.getElementById("reportFromDate").value;
+        const to = document.getElementById("reportToDate").value;
+        if (!from && !to) { showToast("कृपया 'कब से' या 'कब तक' तारीख चुनें"); return; }
+        document.getElementById("reportCustomDate").value = "";
+        renderReportsView('range', "");
     });
     document.getElementById("historyList").addEventListener("click", e => {
         const openBtn = e.target.closest("[data-open-hist]");
@@ -4827,10 +5091,11 @@
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         try {
-            shopLogo = await compressImageToDataUrl(f, 160, 0.78);
+            shopLogo = await compressImageFile(f, 160, 0.78);
             saveData();
             showToast("दुकान का लोगो सेव हो गया ✓");
         } catch (err) { showToast("लोगो लोड नहीं हो सका"); }
+        e.target.value = "";
     });
     document.getElementById("btnClearShopLogo").addEventListener("click", () => {
         shopLogo = ""; saveData(); showToast("लोगो हटा दिया गया");
@@ -4840,10 +5105,38 @@
         saveLocalOnly();
         renderReportsView();
     });
+    document.getElementById("customThemeColorInput").addEventListener("input", e => {
+        themeColor = e.target.value || "#059669";
+        applyTheme();
+    });
     document.getElementById("customThemeColorInput").addEventListener("change", e => {
         themeColor = e.target.value || "#059669";
         saveData();
         showToast("कस्टम थीम रंग लागू हो गया ✓");
+    });
+    ["btnSaveIdentityQuick", "btnSaveSec2Quick", "btnSaveSec3Quick", "btnSaveSec4Quick"].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.addEventListener("click", () => document.getElementById("btnSaveSettings").click());
+    });
+    document.getElementById("btnPrintUdharLedger").addEventListener("click", () => {
+        document.body.classList.add("printing-udhar");
+        const cleanup = () => document.body.classList.remove("printing-udhar");
+        window.addEventListener("afterprint", cleanup, { once: true });
+        setTimeout(cleanup, 2500);
+        window.print();
+    });
+    ["shopNameInput", "shopTaglineInput", "shopAddressInput", "deliveryAreaInput", "phoneInput", "upiIdInput", "gstinInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("change", () => {
+            shopName = document.getElementById("shopNameInput").value.trim() || "Shiv Kirana Store";
+            shopTagline = document.getElementById("shopTaglineInput").value.trim() || "ताज़ा राशन • सीधे दुकान से होम डिलीवरी";
+            shopAddress = document.getElementById("shopAddressInput").value.trim();
+            deliveryAreaNote = document.getElementById("deliveryAreaInput").value.trim();
+            whatsappPhone = document.getElementById("phoneInput").value.trim();
+            upiId = document.getElementById("upiIdInput").value.trim();
+            gstin = document.getElementById("gstinInput").value.trim().toUpperCase();
+            saveData();
+        });
     });
     document.getElementById("btnAddCategory").addEventListener("click", () => {
         const val = document.getElementById("newCategoryInput").value.trim();
@@ -6183,7 +6476,7 @@
                         cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, err => { if (onErr) onErr(err); });
                 },
-                updateOrderStatus: (shopId, orderId, status) => updateDoc(doc(db, "public_catalog", shopId || "kirana_shiv_store", "orders", orderId), { status }),
+                updateOrderStatus: (shopId, orderId, status, cancelReason) => updateDoc(doc(db, "public_catalog", shopId || "kirana_shiv_store", "orders", orderId), cancelReason ? { status, cancelReason } : { status }),
                 pull: async (shopId) => {
                     const snap = await getDoc(doc(db, "shops", shopId || "kirana_shiv_store"));
                     return snap.exists() ? snap.data() : null;
