@@ -8,6 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Shiv Kirana POS">
     <title>Shiv Kirana Store</title>
+    <link rel="manifest" href="./admin-manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -246,7 +249,7 @@
         #dynamicQrBox { background: #fff; padding: 10px; border-radius: 12px; display: inline-flex; border: 1px solid var(--border); margin: 8px auto; }
         .color-dot { width: 30px; height: 30px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; padding: 0; }
         .color-dot.active { border-color: #0f172a; transform: scale(1.1); }
-        .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 3000; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.25); max-width: 92%; text-align: center; }
+        .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 3000; display: none; pointer-events: none; box-shadow: 0 10px 25px rgba(0,0,0,0.25); max-width: 92%; text-align: center; }
         .empty-state { padding: 28px 14px; text-align: center; color: var(--muted); font-size: 13px; }
         .receipt-items-scroll { font-size: 13px; max-height: 210px; overflow-y: auto; }
         @media print {
@@ -4547,11 +4550,12 @@
                         </div>
                         ${getOrderStatusBadge(ord)}
                     </div>
+                    ${ord.orderType === 'list' ? `<div style="display:inline-block; font-size:11px; font-weight:800; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; margin-bottom:2px;">📝 राशन पर्ची / लिस्ट ऑर्डर</div>` : ''}
                     <div style="font-size:12px; color:#334155;">${itemsTxt}</div>
                     ${rateMismatch ? `<div style="font-size:11.5px; color:#dc2626; font-weight:800; background:#fef2f2; border:1px solid #fecaca; padding:3px 7px; border-radius:6px;">⚠️ रेट अंतर चेतावनी: ऑर्डर ₹${ordSub.toFixed(0)} जबकि असली POS रेट ₹${expectedSub.toFixed(0)}</div>` : ""}
                     ${ord.utr ? `<div style="font-size:11.5px; color:#1d4ed8; font-weight:700;">💳 UPI UTR/Ref: #${escapeHtml(ord.utr)} (अपने UPI ऐप में चेक करें)</div>` : ""}
                     ${st === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
-                    <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')}${ord.distanceKm !== undefined && ord.distanceKm !== null && ord.distanceKm !== '' ? ` • 📏 <b>${Number(ord.distanceKm).toFixed(1)} किमी</b>` : ''} • कुल: <b>₹${Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
+                    <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')}${ord.distanceKm !== undefined && ord.distanceKm !== null && ord.distanceKm !== '' ? ` • 📏 <b>${Number(ord.distanceKm).toFixed(1)} किमी</b>` : ''} • कुल: <b>${ord.orderType === 'list' && Number(ord.total || 0) === 0 ? 'बिल बनाते समय तय होगा' : '₹' + Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
                     ${(ord.locationUrl && /^https:\/\/(maps\.google\.|www\.google\.com\/maps|maps\.app\.goo\.gl)/.test(String(ord.locationUrl))) ? `<div><a href="${escapeHtml(ord.locationUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:800; text-decoration:none;">🗺️ ग्राहक की लाइव लोकेशन खोलें (Google Maps)</a></div>` : ''}
                     <div style="display:flex; gap:5px; width:100%; flex-wrap:wrap; align-items:center;">
                         ${isPending ? `<button type="button" class="blue" data-ord-status="confirmed" data-ord-idx="${idx}" style="padding:6px 9px; font-size:11.5px;">${ord.payMode === 'upi' ? '✅ पेमेंट कन्फर्म' : '✅ ऑर्डर कन्फर्म'}</button>` : ''}
@@ -4727,10 +4731,16 @@
             theme_color: themeColor || "#059669",
             icons: [{ src: "data:image/svg+xml," + svgIcon, sizes: "192x192", type: "image/svg+xml" }]
         };
-        const mLink = document.createElement("link");
-        mLink.rel = "manifest";
-        mLink.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
-        document.head.appendChild(mLink);
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        } else {
+            const mLink = document.querySelector('link[rel="manifest"]') || document.createElement("link");
+            mLink.rel = "manifest";
+            mLink.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
+            if (!mLink.parentNode) document.head.appendChild(mLink);
+        }
     } catch (e) {}
     document.getElementById("btnOpenOrders").addEventListener("click", () => { activeOrderTab = 'pending'; renderOnlineOrdersModal(); document.getElementById("ordersModal").classList.add("open"); });
     document.getElementById("orderStatusTabs").addEventListener("click", e => {
@@ -4762,7 +4772,12 @@
                 return;
             }
             cart = (ord.items || []).map(it => {
-                const inv = inventory.find(x => x.name === it.name);
+                const lineLower = String(it.name || '').toLowerCase();
+                const inv = inventory.find(x => x.name === it.name)
+                    || (ord.orderType === 'list' ? inventory.find(x => {
+                        const base = String(x.name || '').toLowerCase().split('(')[0].trim();
+                        return base.length >= 2 && lineLower.includes(base);
+                    }) : null);
                 return {
                     name: it.name,
                     price: inv ? inv.price : it.price,
@@ -4770,7 +4785,7 @@
                     mrp: inv ? (inv.mrp || 0) : (it.mrp || 0),
                     wholesaleMin: inv ? (inv.wholesaleMin || 0) : (it.wholesaleMin || 0),
                     wholesalePrice: inv ? (inv.wholesalePrice || 0) : (it.wholesalePrice || 0),
-                    unit: it.unit || 'pcs',
+                    unit: inv ? (inv.unit || it.unit || 'pcs') : (it.unit || 'pcs'),
                     quantity: it.quantity,
                     gst: inv ? (inv.gst || 0) : 0
                 };
@@ -4799,7 +4814,7 @@
             document.getElementById("ordersModal").classList.remove("open");
             saveData();
             document.getElementById("btnOpenCartModal").click();
-            showToast("ऑनलाइन ऑर्डर बिल के लिए तैयार है ✓");
+            showToast(ord.orderType === 'list' ? "📝 पर्ची आइटम बिल में आ गए — ₹0 वाले आइटम का रेट चेक करें" : "ऑनलाइन ऑर्डर बिल के लिए तैयार है ✓");
         } else if (e.target.closest("[data-ord-status]")) {
             const sb = e.target.closest("[data-ord-status]");
             const ord = onlineOrders[Number(sb.dataset.ordIdx)];

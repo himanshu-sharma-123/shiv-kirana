@@ -8,6 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Shiv Kirana Store">
     <title>Shiv Kirana Store — ऑनलाइन किराना स्टोर</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <style>
         :root {
@@ -214,7 +217,7 @@
         .track-step.done { color: var(--brand-dark); }
         .track-step.done .dot { background: var(--brand); }
 
-        .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 3000; display: none; max-width: 92%; text-align: center; }
+        .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 3000; display: none; pointer-events: none; max-width: 92%; text-align: center; }
         .nav-tab { position: relative; }
         .nav-badge {
             position: absolute; top: 4px; right: 22%; background: #dc2626; color: #fff;
@@ -654,11 +657,17 @@
     const shopCloudId = (urlShopId || 'kirana_shiv_store').replace(/[^a-zA-Z0-9_-]/g, '') || 'kirana_shiv_store';
 
     try {
-        const mf = { name: 'Shiv Kirana Store', short_name: 'Shiv Kirana', start_url: location.href, display: 'standalone', background_color: '#f4f6f5', theme_color: '#059669', icons: [] };
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/json' }));
-        document.head.appendChild(link);
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        } else {
+            const link = document.querySelector('link[rel="manifest"]') || document.createElement('link');
+            link.rel = 'manifest';
+            const mf = { name: 'Shiv Kirana Store', short_name: 'Shiv Kirana', start_url: location.href, display: 'standalone', background_color: '#f4f6f5', theme_color: '#059669', icons: [] };
+            link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/json' }));
+            if (!link.parentNode) document.head.appendChild(link);
+        }
     } catch (e) {}
 
     let deferredInstallPrompt = null;
@@ -1295,23 +1304,40 @@
             localOrders.unshift(orderObj);
             safeSet('pos_online_orders', JSON.stringify(localOrders.slice(0, 100)));
         } catch (e) {}
+        if (!customerProfile.name || !customerProfile.phone) {
+            customerProfile.name = customerName;
+            customerProfile.phone = customerPhone;
+            if (address && address !== 'दुकान से पिकअप') customerProfile.address = address;
+            safeSet('cust_profile', JSON.stringify(customerProfile));
+        }
         myOrders.unshift(orderObj);
         safeSet('cust_orders', JSON.stringify(myOrders.slice(0, 30)));
         document.getElementById('listOrdText').value = '';
         document.getElementById('listOrderModal').classList.remove('open');
         renderStore();
+        const ordTabBtn = document.querySelector('[data-nav="orders"]');
+        if (ordTabBtn) ordTabBtn.click();
         showToast('राशन लिस्ट ऑर्डर दुकान पर भेज दिया गया ✓');
     });
 
     document.getElementById('btnAddQuickCombo').addEventListener('click', () => {
         const avail = (storeData.items || []).filter(i => (Number(i.stock) || 0) > 0).slice(0, 4);
         if (avail.length === 0) { showToast('अभी कोई सामान उपलब्ध नहीं है'); return; }
+        let addedCount = 0;
         avail.forEach(it => {
             const ex = cart.find(c => c.name === it.name);
-            if (!ex) cart.push({ name: it.name, price: Number(it.price) || 0, unit: it.unit || 'pcs', wholesaleMin: it.wholesaleMin || 0, wholesalePrice: it.wholesalePrice || 0, quantity: 1 });
+            if (!ex) {
+                cart.push({ name: it.name, price: Number(it.price) || 0, unit: it.unit || 'pcs', wholesaleMin: it.wholesaleMin || 0, wholesalePrice: it.wholesalePrice || 0, quantity: 1 });
+                addedCount++;
+            }
         });
         saveCart();
-        showToast(`🎁 ${avail.length} ज़रूरी सामान किट कार्ट में जुड़ गई ✓`);
+        if (typeof renderCartModal === 'function') renderCartModal();
+        const cm = document.getElementById('cartModal');
+        if (cm) cm.classList.add('open');
+        showToast(addedCount > 0
+            ? `🎁 ${addedCount} ज़रूरी सामान किट कार्ट में जुड़ गई ✓`
+            : '🎁 ज़रूरी सामान किट पहले से कार्ट में है ✓');
     });
 
     document.getElementById('myOrdersList').addEventListener('click', e => {
@@ -1383,11 +1409,13 @@
         document.getElementById('cartTotalVal').textContent = '₹' + t.finalTotal.toFixed(2);
 
         const minOrd = Number(storeData.minOrderAmount) || 0;
+        const curPayMode = (document.getElementById('ordPayMode') || {}).value || 'cod';
         const minWarnBox = document.getElementById('minOrderWarnBox');
         if (minWarnBox) {
-            if (minOrd > 0 && cart.length > 0 && t.subTotal < minOrd) {
+            if (minOrd > 0 && cart.length > 0 && t.subTotal < minOrd && curPayMode !== 'pickup') {
                 minWarnBox.style.display = 'block';
-                minWarnBox.textContent = `⚠️ न्यूनतम ऑर्डर ₹${minOrd} है — ₹${(minOrd - t.subTotal).toFixed(0)} का सामान और जोड़ें।`;
+                const pickHint = storeData.pickupEnabled !== false ? ' — या छोटे ऑर्डर के लिए "🏪 दुकान से पिकअप" चुनें।' : '।';
+                minWarnBox.textContent = `⚠️ होम डिलीवरी के लिए न्यूनतम ऑर्डर ₹${minOrd} है (₹${(minOrd - t.subTotal).toFixed(0)} और जोड़ें)${pickHint}`;
             } else minWarnBox.style.display = 'none';
         }
         const remCoupBtn = document.getElementById('btnRemoveCoupon');
@@ -1451,7 +1479,7 @@
             return `
                 <div class="list-row" style="flex-direction:column; align-items:flex-start;">
                     <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:6px;">
-                        <b>₹${Number(o.total).toFixed(2)} (${escapeHtml((o.payMode || 'cod').toUpperCase())})</b>
+                        <b>${o.orderType === 'list' && Number(o.total) === 0 ? '📝 राशन पर्ची ऑर्डर (दुकान पर बिल बनेगा)' : `₹${Number(o.total).toFixed(2)} (${escapeHtml((o.payMode || 'cod').toUpperCase())})`}</b>
                         <span style="font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:${curSt === 'cancelled' ? '#fef2f2' : '#ecfdf5'}; color:${curSt === 'cancelled' ? '#dc2626' : '#047857'};">${stBadge}</span>
                     </div>
                     <div style="font-size:11px; color:var(--muted);">${escapeHtml(o.dateTime || '')}</div>
@@ -2000,8 +2028,10 @@
             return;
         }
         const tPre = getOrderTotals();
-        if (storeData.minOrderAmount > 0 && tPre.subTotal < storeData.minOrderAmount) {
-            showToast(`कम से कम ₹${storeData.minOrderAmount} का ऑर्डर ज़रूरी है`);
+        if (payMode !== 'pickup' && storeData.minOrderAmount > 0 && tPre.subTotal < storeData.minOrderAmount) {
+            showToast(storeData.pickupEnabled !== false
+                ? `होम डिलीवरी के लिए कम से कम ₹${storeData.minOrderAmount} ज़रूरी है — या "दुकान से पिकअप" चुनें`
+                : `कम से कम ₹${storeData.minOrderAmount} का ऑर्डर ज़रूरी है`);
             return;
         }
         let utrVal = '';
