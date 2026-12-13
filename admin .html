@@ -1491,7 +1491,10 @@
                 <button type="button" id="btnAddVariantRow" class="outline" style="padding:4px 9px; font-size:11px;">+ प्रकार जोड़ें</button>
             </div>
             <div id="variantRowsWrap" style="display:flex; flex-direction:column; gap:6px;"></div>
-            <div style="font-size:10.5px; color:var(--muted); margin-top:4px;">यदि एक ही सामान के कई पैक/रेट हैं तो यहाँ जोड़ें — कस्टमर ऐप में 1 फोटो दबाने पर सभी प्रकार दिखेंगे।</div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; margin-top:7px; cursor:pointer; color:#1e293b;">
+                <input type="checkbox" id="prodSplitVariantsOnline" checked style="width:15px; height:15px;">
+                <span>🛍️ कस्टमर ऐप में बाहर सभी प्रकार अलग-अलग कार्ड में भी दिखाएं (Meesho स्टाइल)</span>
+            </label>
         </div>
         <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; margin-bottom:10px; cursor:pointer; background:var(--surface-sub); padding:8px 10px; border-radius:10px;">
             <input type="checkbox" id="prodHideOnline" style="width:16px; height:16px;">
@@ -2305,7 +2308,8 @@
                 image: it.image || '',
                 badgeTag: it.badgeTag || '',
                 description: it.description || '',
-                variants: Array.isArray(it.variants) && it.variants.length > 0 ? it.variants.map(v => ({ label: v.label, price: Number(v.price) || 0, stock: Number(v.stock) || 0 })) : []
+                splitVariantsOnline: it.splitVariantsOnline !== false,
+                variants: Array.isArray(it.variants) && it.variants.length > 0 ? it.variants.map(v => ({ label: v.label, price: Number(v.price) || 0, stock: Number(v.stock) || 0, image: v.image || "" })) : []
             }))
         };
     }
@@ -4293,14 +4297,32 @@
         if (!wrap) return;
         const row = document.createElement("div");
         row.className = "variant-form-row";
-        row.style.cssText = "display:grid; grid-template-columns:1.3fr 0.9fr 0.9fr 0.8fr auto; gap:5px; align-items:center;";
+        row.style.cssText = "display:grid; grid-template-columns:34px 1.2fr 0.8fr 0.8fr 0.7fr auto; gap:4px; align-items:center;";
+        const imgVal = (v.image || '').trim();
         row.innerHTML = `
-            <input type="text" class="vf-label" placeholder="नाम (₹5 वाला)" value="${escapeHtml(v.label || '')}" style="padding:6px 7px; font-size:11.5px;">
-            <input type="number" class="vf-price" min="0.5" step="0.5" placeholder="रेट ₹" value="${v.price > 0 ? v.price : ''}" style="padding:6px 7px; font-size:11.5px;">
-            <input type="number" class="vf-cost" min="0" step="0.5" placeholder="खरीद ₹" value="${v.costPrice > 0 ? v.costPrice : ''}" style="padding:6px 7px; font-size:11.5px;">
-            <input type="number" class="vf-stock" min="0" step="1" placeholder="स्टॉक" value="${v.stock !== undefined ? v.stock : 10}" style="padding:6px 7px; font-size:11.5px;">
-            <button type="button" class="danger vf-del" style="padding:5px 8px; font-size:11px;">×</button>
+            <button type="button" class="outline vf-img-btn" title="प्रकार की फोटो चुनें" style="width:34px; height:32px; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:13px;">${imgVal ? `<img src="${escapeHtml(imgVal)}" style="width:100%; height:100%; object-fit:cover;">` : '📷'}</button>
+            <input type="file" class="vf-file" accept="image/*" style="display:none;">
+            <input type="hidden" class="vf-img" value="${escapeHtml(imgVal)}">
+            <input type="text" class="vf-label" placeholder="नाम (₹5 वाला)" value="${escapeHtml(v.label || '')}" style="padding:6px 6px; font-size:11px;">
+            <input type="number" class="vf-price" min="0.5" step="0.5" placeholder="रेट ₹" value="${v.price > 0 ? v.price : ''}" style="padding:6px 6px; font-size:11px;">
+            <input type="number" class="vf-cost" min="0" step="0.5" placeholder="खरीद ₹" value="${v.costPrice > 0 ? v.costPrice : ''}" style="padding:6px 6px; font-size:11px;">
+            <input type="number" class="vf-stock" min="0" step="1" placeholder="स्टॉक" value="${v.stock !== undefined ? v.stock : 10}" style="padding:6px 6px; font-size:11px;">
+            <button type="button" class="danger vf-del" style="padding:5px 7px; font-size:11px;">×</button>
         `;
+        const imgBtn = row.querySelector(".vf-img-btn");
+        const fInp = row.querySelector(".vf-file");
+        const hInp = row.querySelector(".vf-img");
+        imgBtn.addEventListener("click", () => fInp.click());
+        fInp.addEventListener("change", async e => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            try {
+                const comp = await compressImageFile(f, 220, 0.72);
+                hInp.value = comp;
+                imgBtn.innerHTML = `<img src="${escapeHtml(comp)}" style="width:100%; height:100%; object-fit:cover;">`;
+            } catch (err) {}
+            e.target.value = "";
+        });
         row.querySelector(".vf-del").addEventListener("click", () => row.remove());
         wrap.appendChild(row);
     }
@@ -4310,7 +4332,8 @@
             label: (r.querySelector(".vf-label").value || "").trim(),
             price: parseFloat(r.querySelector(".vf-price").value) || 0,
             costPrice: Math.max(0, parseFloat(r.querySelector(".vf-cost").value) || 0),
-            stock: Math.max(0, parseFloat(r.querySelector(".vf-stock").value) || 0)
+            stock: Math.max(0, parseFloat(r.querySelector(".vf-stock").value) || 0),
+            image: (r.querySelector(".vf-img").value || "").trim()
         })).filter(v => v.label && v.price > 0);
     }
     document.getElementById("btnAddVariantRow").addEventListener("click", () => appendVariantRow({}));
@@ -4398,6 +4421,7 @@
         setProdImagePreview("");
         document.getElementById("prodImageUrl").value = "";
         renderVariantRowsInForm([]);
+        const svChk = document.getElementById("prodSplitVariantsOnline"); if (svChk) svChk.checked = true;
         document.getElementById("addStockWrap").style.display = "none";
         document.getElementById("barcodeWrap").style.display = "block";
         document.getElementById("barcodeEditWrap").style.display = "none";
@@ -4438,6 +4462,7 @@
                 setProdImagePreview(it.image || "");
                 document.getElementById("prodImageUrl").value = (it.image && it.image.startsWith("http")) ? it.image : "";
                 renderVariantRowsInForm(it.variants || []);
+                const svChk = document.getElementById("prodSplitVariantsOnline"); if (svChk) svChk.checked = it.splitVariantsOnline !== false;
                 document.getElementById("addStockWrap").style.display = "block";
                 document.getElementById("barcodeWrap").style.display = "none";
                 document.getElementById("barcodeEditWrap").style.display = "block";
@@ -4523,7 +4548,8 @@
         const description = document.getElementById("prodDesc").value.trim();
         const wholesaleMin = Math.max(0, parseInt(document.getElementById("prodWholesaleMin").value, 10) || 0);
         const wholesalePrice = Math.max(0, parseFloat(document.getElementById("prodWholesalePrice").value) || 0);
-        const obj = { name, category, unit, price, costPrice, mrp, expiry, stock: newStock, barcode, gst, image, hideOnline, badgeTag, description, wholesaleMin, wholesalePrice, variants };
+        const splitVariantsOnline = !!(document.getElementById("prodSplitVariantsOnline") || {}).checked;
+        const obj = { name, category, unit, price, costPrice, mrp, expiry, stock: newStock, barcode, gst, image, hideOnline, badgeTag, description, wholesaleMin, wholesalePrice, variants, splitVariantsOnline };
 
         if (idx >= 0) {
             const oldItem = inventory[idx];

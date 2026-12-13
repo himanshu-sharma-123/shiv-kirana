@@ -424,13 +424,21 @@
         <div id="detImgWrap" style="width:100%; height:210px; border-radius:14px; background:#f8fafc; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden; margin-bottom:12px;"></div>
         <h2 id="detName" style="font-size:19px; font-weight:800; margin-bottom:6px;"></h2>
         <div id="detPriceRow" class="prod-price-row" style="margin-bottom:8px;"></div>
-        <p id="detStockTxt" style="font-size:12.5px; color:var(--muted); margin-bottom:10px;"></p>
-        <div id="detVariantsWrap" style="display:none; flex-direction:column; gap:7px; margin-bottom:12px; max-height:230px; overflow-y:auto;"></div>
+        <p id="detStockTxt" style="font-size:12.5px; color:var(--muted); margin-bottom:8px;"></p>
+        <div id="detTrustStrip" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; font-size:11px; font-weight:700; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:9px; padding:6px 10px;">✅ ताज़ा स्टॉक &nbsp;•&nbsp; 🚚 तेज़ होम डिलीवरी &nbsp;•&nbsp; 💵 कैश ऑन डिलीवरी</div>
+        <div id="detVariantsWrap" style="display:none; flex-direction:column; gap:6px; margin-bottom:12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--text);">🎨 विकल्प चुनें (<span id="detVarCount">0</span>):</div>
+            <div id="detVariantsRow" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;"></div>
+        </div>
         <div id="detWeightQuickRow" style="display:none; gap:6px; flex-wrap:wrap; margin-bottom:12px;"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button id="btnDetAdd" type="button" class="outline" style="flex:1; min-width:125px; padding:12px; font-size:13.5px; border-color:var(--brand); color:var(--brand-dark);">🛒 कार्ट में जोड़ें</button>
             <button id="btnDetBuyNow" type="button" style="flex:1; min-width:125px; padding:12px; font-size:13.5px; background:#db2777;">⚡ अभी खरीदें</button>
             <button id="btnDetShare" type="button" class="outline" style="padding:12px 13px; font-size:13.5px;">📤</button>
+        </div>
+        <div id="detSimilarWrap" style="display:none; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+            <div style="font-size:12.5px; font-weight:800; color:var(--text); margin-bottom:8px;">✨ मिलते-जुलते सामान</div>
+            <div id="detSimilarGrid" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;"></div>
         </div>
     </div>
 </div>
@@ -839,6 +847,7 @@
     let appliedCoupon = '';
     let pendingWeightIdx = null;
     let detailItemIdx = null;
+    let detailVariantIdx = 0;
     let lastOrderPlacedMs = 0;
 
     function applyStoreMeta() {
@@ -983,40 +992,47 @@
         return Number(c && c.price) || 0;
     }
 
-    function renderProductCard(item, idx) {
-        const inCart = cart.find(c => c.name === item.name);
-        const out = (Number(item.stock) || 0) <= 0;
+    function renderProductCard(item, idx, vIdx = null) {
+        const hasVars = Array.isArray(item.variants) && item.variants.length > 0;
+        const activeVar = (hasVars && vIdx !== null && item.variants[vIdx]) ? item.variants[vIdx] : null;
+        const dispName = activeVar ? `${item.name} (${activeVar.label})` : item.name;
+        const dispPrice = activeVar ? (Number(activeVar.price) || 0) : (Number(item.price) || 0);
+        const dispStock = activeVar ? (Number(activeVar.stock) || 0) : (Number(item.stock) || 0);
+        const dispImg = activeVar ? (safeMediaUrl(activeVar.image) || safeMediaUrl(item.image)) : safeMediaUrl(item.image);
+        const inCart = cart.find(c => c.name === dispName);
+        const out = dispStock <= 0;
         const liked = wishlist.includes(item.name);
-        const mrp = Number(item.mrp) || 0;
-        const pctOff = (mrp > item.price) ? Math.round(((mrp - item.price) / mrp) * 100) : 0;
+        const mrp = activeVar ? 0 : (Number(item.mrp) || 0);
+        const pctOff = (mrp > dispPrice) ? Math.round(((mrp - dispPrice) / mrp) * 100) : 0;
+        const vAttr = activeVar ? ` data-vidx="${vIdx}"` : '';
         return `
             <div class="prod-card ${inCart ? 'in-cart' : ''}">
                 <div>
-                    <div class="prod-img-box" data-detail="${idx}">
-                        ${safeMediaUrl(item.image) ? `<img src="${escapeHtml(safeMediaUrl(item.image))}" alt="${escapeHtml(item.name)}">` : `<span class="prod-img-ph">${catEmoji(item.category)}</span>`}
+                    <div class="prod-img-box" data-detail="${idx}"${vAttr}>
+                        ${dispImg ? `<img src="${escapeHtml(dispImg)}" alt="${escapeHtml(dispName)}">` : `<span class="prod-img-ph">${catEmoji(item.category)}</span>`}
                         ${pctOff > 0 ? `<span class="off-badge">${pctOff}% OFF</span>` : ''}
-                        ${item.badgeTag ? `<span class="tag-badge">${escapeHtml(item.badgeTag)}</span>` : ''}
+                        ${hasVars ? `<span class="tag-badge" style="background:#db2777;">🎨 ${item.variants.length} विकल्प</span>` : (item.badgeTag ? `<span class="tag-badge">${escapeHtml(item.badgeTag)}</span>` : '')}
                         <button type="button" class="wish-btn ${liked ? 'liked' : ''}" data-wish="${idx}" title="पसंदीदा">${liked ? '♥' : '♡'}</button>
                     </div>
                     <div style="display:flex; justify-content:space-between; gap:4px; align-items:center;">
                         <span class="prod-cat">${escapeHtml(item.category || 'अन्य')}</span>
                         <span class="prod-stock ${out ? 'out' : ''}">${out ? 'स्टॉक खत्म' : 'उपलब्ध'}</span>
                     </div>
-                    <div class="prod-name" data-detail="${idx}">${escapeHtml(item.name)}</div>
+                    <div class="prod-name" data-detail="${idx}"${vAttr}>${escapeHtml(dispName)}</div>
                 </div>
                 <div>
                     <div class="prod-price-row">
-                        ${Array.isArray(item.variants) && item.variants.length > 0
+                        ${hasVars && !activeVar
                             ? `<div class="prod-price">₹${Number(item.price).toFixed(0)} से</div><span style="font-size:10px; background:#fef3c7; color:#92400e; padding:2px 6px; border-radius:6px; font-weight:800;">📦 ${item.variants.length} प्रकार</span>`
-                            : `<div class="prod-price">₹${Number(item.price).toFixed(0)}<small>${escapeHtml(unitSuffix(item.unit))}</small></div>
-                               ${mrp > item.price ? `<span class="prod-mrp">₹${mrp.toFixed(0)}</span>` : ''}
-                               ${Number(item.wholesaleMin) > 0 && Number(item.wholesalePrice) > 0 ? `<span style="font-size:10px; background:#eff6ff; color:#1d4ed8; padding:1px 5px; border-radius:5px; font-weight:700;">${item.wholesaleMin}+ पर ₹${item.wholesalePrice}</span>` : ''}`}
+                            : `<div class="prod-price">₹${dispPrice.toFixed(0)}<small>${activeVar ? '' : escapeHtml(unitSuffix(item.unit))}</small></div>
+                               ${mrp > dispPrice ? `<span class="prod-mrp">₹${mrp.toFixed(0)}</span>` : ''}
+                               ${!activeVar && Number(item.wholesaleMin) > 0 && Number(item.wholesalePrice) > 0 ? `<span style="font-size:10px; background:#eff6ff; color:#1d4ed8; padding:1px 5px; border-radius:5px; font-weight:700;">${item.wholesaleMin}+ पर ₹${item.wholesalePrice}</span>` : ''}`}
                     </div>
-                    ${Array.isArray(item.variants) && item.variants.length > 0
+                    ${hasVars && !activeVar
                         ? `<button type="button" class="outline" data-detail="${idx}" style="width:100%; font-size:12px; border-color:var(--brand); color:var(--brand-dark);">📦 प्रकार चुनें (${item.variants.length})</button>`
                         : out && !inCart
-                        ? `<button type="button" class="outline" data-oos-wa="${idx}" style="width:100%; font-size:11.5px; color:#047857; border-color:#a7f3d0; background:#ecfdf5;">💬 मंगाएं / पूछें</button>`
-                        : isMeasureUnit(item.unit)
+                        ? `<button type="button" class="outline" data-oos-wa="${idx}"${vAttr} style="width:100%; font-size:11.5px; color:#047857; border-color:#a7f3d0; background:#ecfdf5;">💬 मंगाएं / पूछें</button>`
+                        : !activeVar && isMeasureUnit(item.unit)
                             ? (inCart
                                 ? `<div style="display:flex; gap:5px;">
                                      <button type="button" class="outline" data-add="${idx}" style="flex:1; padding:7px 6px; font-size:12px; border-color:var(--brand); color:var(--brand-dark);">${escapeHtml(formatCartQty(inCart))} +</button>
@@ -1025,11 +1041,11 @@
                                 : `<button type="button" class="outline" data-add="${idx}" style="width:100%; border-color:var(--brand); color:var(--brand-dark);">${item.unit === 'ltr' ? 'मात्रा चुनें' : 'वजन चुनें'}</button>`)
                             : inCart
                                 ? `<div class="stepper">
-                                     <button type="button" data-dec="${idx}">−</button>
+                                     <button type="button" data-dec="${idx}"${vAttr}>−</button>
                                      <span style="font-size:13px; font-weight:800;">${inCart.quantity}</span>
-                                     <button type="button" data-add="${idx}">+</button>
+                                     <button type="button" data-add="${idx}"${vAttr}>+</button>
                                    </div>`
-                                : `<button type="button" class="outline" data-add="${idx}" style="width:100%;">+ जोड़ें</button>`
+                                : `<button type="button" class="outline" data-add="${idx}"${vAttr} style="width:100%;">+ जोड़ें</button>`
                     }
                 </div>
             </div>
@@ -1132,12 +1148,20 @@
             if (loadMoreWrap) loadMoreWrap.style.display = 'none';
         } else {
             empty.style.display = 'none';
-            const shown = filtered.slice(0, visibleProdLimit);
-            grid.innerHTML = shown.map(({ item, idx }) => renderProductCard(item, idx)).join('');
+            const expandedCards = [];
+            filtered.forEach(({ item, idx }) => {
+                if (Array.isArray(item.variants) && item.variants.length > 0 && item.splitVariantsOnline !== false) {
+                    item.variants.forEach((v, vIdx) => expandedCards.push({ item, idx, vIdx }));
+                } else {
+                    expandedCards.push({ item, idx, vIdx: null });
+                }
+            });
+            const shown = expandedCards.slice(0, visibleProdLimit);
+            grid.innerHTML = shown.map(({ item, idx, vIdx }) => renderProductCard(item, idx, vIdx)).join('');
             if (loadMoreWrap) {
-                if (filtered.length > visibleProdLimit) {
+                if (expandedCards.length > visibleProdLimit) {
                     loadMoreWrap.style.display = 'block';
-                    const rem = filtered.length - visibleProdLimit;
+                    const rem = expandedCards.length - visibleProdLimit;
                     document.getElementById('btnLoadMoreProds').textContent = `⬇️ और सामान देखें (${rem} बाकी)`;
                 } else loadMoreWrap.style.display = 'none';
             }
@@ -1221,30 +1245,53 @@
     function syncCartWithCatalog() {
         let changed = false, stockIssue = '';
         cart.forEach(c => {
-            const inv = (storeData.items || []).find(x => x.name === c.name);
+            let inv = (storeData.items || []).find(x => x.name === c.name);
+            let varObj = null;
+            if (!inv && c.baseName && c.variantLabel) {
+                const parent = (storeData.items || []).find(x => x.name === c.baseName);
+                if (parent && Array.isArray(parent.variants)) {
+                    varObj = parent.variants.find(v => v.label === c.variantLabel) || null;
+                    if (varObj) inv = parent;
+                }
+            }
             if (!inv) { stockIssue = `${c.name} अभी उपलब्ध नहीं है`; return; }
-            const newP = Number(inv.price) || 0;
-            const newWm = Number(inv.wholesaleMin) || 0;
-            const newWp = Number(inv.wholesalePrice) || 0;
+            const newP = Number(varObj ? varObj.price : inv.price) || 0;
+            const newWm = varObj ? 0 : (Number(inv.wholesaleMin) || 0);
+            const newWp = varObj ? 0 : (Number(inv.wholesalePrice) || 0);
+            const availStock = Number(varObj ? varObj.stock : inv.stock) || 0;
             if (c.price !== newP || (c.wholesaleMin || 0) !== newWm || (c.wholesalePrice || 0) !== newWp) {
                 c.price = newP; c.wholesaleMin = newWm; c.wholesalePrice = newWp;
                 changed = true;
             }
-            if (Number(inv.stock) <= 0) {
+            if (availStock <= 0) {
                 stockIssue = `${c.name} अभी स्टॉक में नहीं है`;
-            } else if (Number(c.quantity) > Number(inv.stock)) {
-                c.quantity = Number(inv.stock);
+            } else if (Number(c.quantity) > availStock) {
+                c.quantity = availStock;
                 changed = true;
-                stockIssue = `${c.name} का स्टॉक सीमित है (${inv.stock} उपलब्ध)`;
+                stockIssue = `${c.name} का स्टॉक सीमित है (${availStock} उपलब्ध)`;
             }
         });
         if (changed) safeSet('cust_cart', JSON.stringify(cart));
         return { changed, stockIssue };
     }
 
-    function addItem(idx) {
+    function addItem(idx, vIdx = null) {
         const item = storeData.items[idx];
-        if (!item || item.stock <= 0) { showToast('यह सामान अभी उपलब्ध नहीं है'); return; }
+        if (!item) return;
+        const hasVars = Array.isArray(item.variants) && item.variants.length > 0;
+        if (hasVars && vIdx !== null && item.variants[vIdx]) {
+            const v = item.variants[vIdx];
+            const cName = `${item.name} (${v.label})`;
+            const existing = cart.find(c => c.name === cName);
+            const maxAv = (Number(v.stock) || 0) - (existing ? existing.quantity : 0);
+            if (maxAv < 1) { showToast('यह विकल्प अभी उपलब्ध नहीं है'); return; }
+            if (existing) { existing.quantity += 1; existing.price = Number(v.price) || 0; }
+            else cart.push({ name: cName, baseName: item.name, variantLabel: v.label, price: Number(v.price) || 0, unit: item.unit || 'pcs', quantity: 1 });
+            saveCart();
+            showToast(`${cName} कार्ट में जुड़ा ✓`);
+            return;
+        }
+        if (item.stock <= 0) { showToast('यह सामान अभी उपलब्ध नहीं है'); return; }
         const existing = cart.find(c => c.name === item.name);
         const maxAvail = item.stock - (existing ? existing.quantity : 0);
         if (isMeasureUnit(item.unit)) {
@@ -1272,42 +1319,49 @@
         document.getElementById('weightPreview').textContent = `कीमत (${v} ${it.unit === 'ltr' ? 'ml' : 'g'}): ₹${((it.price * v) / 1000).toFixed(2)}`;
     }
 
-    function openProductDetail(idx) {
-        const it = storeData.items[idx];
+    function renderActiveDetailView() {
+        if (detailItemIdx === null) return;
+        const it = storeData.items[detailItemIdx];
         if (!it) return;
-        detailItemIdx = idx;
-        recentlyViewed = [it.name, ...recentlyViewed.filter(n => n !== it.name)].slice(0, 8);
-        safeSet('cust_recent_viewed', JSON.stringify(recentlyViewed));
-        renderStore();
+        const hasVars = Array.isArray(it.variants) && it.variants.length > 0;
+        const v = (hasVars && it.variants[detailVariantIdx]) ? it.variants[detailVariantIdx] : (hasVars ? it.variants[0] : null);
+        if (hasVars && !it.variants[detailVariantIdx]) detailVariantIdx = 0;
+
+        const dispName = v ? `${it.name} (${v.label})` : it.name;
+        const dispPrice = v ? (Number(v.price) || 0) : (Number(it.price) || 0);
+        const dispStock = v ? (Number(v.stock) || 0) : (Number(it.stock) || 0);
+        const dispImg = v ? (safeMediaUrl(v.image) || safeMediaUrl(it.image)) : safeMediaUrl(it.image);
+
         document.getElementById('detCatTitle').textContent = it.category || 'किराना';
         const detImgWrap = document.getElementById('detImgWrap');
-        detImgWrap.innerHTML = safeMediaUrl(it.image)
-            ? `<img src="${escapeHtml(safeMediaUrl(it.image))}" style="width:100%; height:100%; object-fit:cover; cursor:zoom-in;" title="ज़ूम करने के लिए टैप करें">`
+        detImgWrap.innerHTML = dispImg
+            ? `<img src="${escapeHtml(dispImg)}" style="width:100%; height:100%; object-fit:cover; cursor:zoom-in;" title="ज़ूम करने के लिए टैप करें">`
             : `<span style="font-size:64px;">${catEmoji(it.category)}</span>`;
         detImgWrap.onclick = () => {
-            if (!it.image) return;
-            document.getElementById('lightboxImg').src = it.image;
-            document.getElementById('lightboxCaption').textContent = it.name;
+            if (!dispImg) return;
+            document.getElementById('lightboxImg').src = dispImg;
+            document.getElementById('lightboxCaption').textContent = dispName;
             document.getElementById('imgLightboxModal').classList.add('open');
         };
-        document.getElementById('detName').textContent = it.name;
-        const mrp = Number(it.mrp) || 0;
-        const pct = mrp > it.price ? Math.round(((mrp - it.price) / mrp) * 100) : 0;
+        document.getElementById('detName').textContent = dispName;
+        const mrp = v ? 0 : (Number(it.mrp) || 0);
+        const pct = mrp > dispPrice ? Math.round(((mrp - dispPrice) / mrp) * 100) : 0;
         document.getElementById('detPriceRow').innerHTML = `
-            <div class="prod-price" style="font-size:22px;">₹${Number(it.price).toFixed(0)}<small>${escapeHtml(unitSuffix(it.unit))}</small></div>
-            ${mrp > it.price ? `<span class="prod-mrp" style="font-size:14px;">₹${mrp.toFixed(0)}</span><span class="pill" style="font-size:11px; padding:2px 8px;">${pct}% बचत</span>` : ''}
-            ${Number(it.wholesaleMin) > 0 && Number(it.wholesalePrice) > 0 ? `<span style="font-size:11px; background:#eff6ff; color:#1d4ed8; padding:2px 7px; border-radius:6px; font-weight:700;">थोक: ${it.wholesaleMin}+ पर ₹${it.wholesalePrice}</span>` : ''}
+            <div class="prod-price" style="font-size:22px;">₹${dispPrice.toFixed(0)}<small>${v ? '' : escapeHtml(unitSuffix(it.unit))}</small></div>
+            ${mrp > dispPrice ? `<span class="prod-mrp" style="font-size:14px;">₹${mrp.toFixed(0)}</span><span class="pill" style="font-size:11px; padding:2px 8px;">${pct}% बचत</span>` : ''}
+            ${!v && Number(it.wholesaleMin) > 0 && Number(it.wholesalePrice) > 0 ? `<span style="font-size:11px; background:#eff6ff; color:#1d4ed8; padding:2px 7px; border-radius:6px; font-weight:700;">थोक: ${it.wholesaleMin}+ पर ₹${it.wholesalePrice}</span>` : ''}
         `;
-        document.getElementById('detStockTxt').textContent = it.stock > 0 ? '✅ ताज़ा स्टॉक उपलब्ध' : '⚠️ अभी स्टॉक खत्म है';
+        document.getElementById('detStockTxt').textContent = dispStock > 0 ? '✅ ताज़ा स्टॉक उपलब्ध' : '⚠️ अभी स्टॉक खत्म है';
+
         const wQuick = document.getElementById('detWeightQuickRow');
         if (wQuick) {
-            if (it.stock > 0 && isMeasureUnit(it.unit)) {
+            if (!hasVars && dispStock > 0 && isMeasureUnit(it.unit)) {
                 const isL = it.unit === 'ltr';
                 const opts = [0.25, 0.5, 1, 2];
                 wQuick.style.display = 'flex';
                 wQuick.innerHTML = opts.map(q => {
                     const lbl = q < 1 ? `${Math.round(q * 1000)}${isL ? 'ml' : 'g'}` : `${q}${isL ? 'L' : 'Kg'}`;
-                    const pEst = Math.round(q * Number(it.price || 0));
+                    const pEst = Math.round(q * dispPrice);
                     return `<button type="button" class="outline" data-det-w="${q}" style="padding:5px 9px; font-size:11.5px; border-color:var(--brand); color:var(--brand-dark);">${lbl} (₹${pEst})</button>`;
                 }).join('');
             } else {
@@ -1315,85 +1369,92 @@
                 wQuick.innerHTML = '';
             }
         }
+
         const btn = document.getElementById('btnDetAdd');
         const buyBtn = document.getElementById('btnDetBuyNow');
         const vWrap = document.getElementById('detVariantsWrap');
-        const hasVars = Array.isArray(it.variants) && it.variants.length > 0;
         if (vWrap) {
             if (hasVars) {
                 vWrap.style.display = 'flex';
                 renderDetailVariants(it);
-                if (wQuick) wQuick.style.display = 'none';
-                btn.style.display = 'none';
-                if (buyBtn) buyBtn.style.display = 'none';
             } else {
                 vWrap.style.display = 'none';
-                vWrap.innerHTML = '';
-                btn.style.display = 'inline-flex';
-                if (buyBtn) buyBtn.style.display = 'inline-flex';
+                const vRow = document.getElementById('detVariantsRow');
+                if (vRow) vRow.innerHTML = '';
             }
         }
-        btn.disabled = it.stock <= 0;
-        if (buyBtn) buyBtn.disabled = it.stock <= 0;
-        btn.textContent = it.stock > 0 ? (isMeasureUnit(it.unit) ? '🛒 मात्रा चुनें' : '🛒 कार्ट में जोड़ें') : 'स्टॉक खत्म';
-        document.getElementById('productDetailModal').classList.add('open');
+        btn.style.display = 'inline-flex';
+        if (buyBtn) buyBtn.style.display = 'inline-flex';
+        btn.disabled = dispStock <= 0;
+        if (buyBtn) buyBtn.disabled = dispStock <= 0;
+        btn.textContent = dispStock > 0 ? (!hasVars && isMeasureUnit(it.unit) ? '🛒 मात्रा चुनें' : '🛒 कार्ट में जोड़ें') : 'स्टॉक खत्म';
     }
     function renderDetailVariants(it) {
-        const vWrap = document.getElementById('detVariantsWrap');
-        if (!vWrap || !it || !Array.isArray(it.variants)) return;
-        vWrap.innerHTML = it.variants.map((v, vIdx) => {
-            const cName = `${it.name} (${v.label})`;
-            const inC = cart.find(c => c.name === cName);
+        const vRow = document.getElementById('detVariantsRow');
+        const vCnt = document.getElementById('detVarCount');
+        if (!vRow || !it || !Array.isArray(it.variants)) return;
+        if (vCnt) vCnt.textContent = it.variants.length;
+        vRow.innerHTML = it.variants.map((v, vIdx) => {
             const st = Number(v.stock) || 0;
-            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border:1px solid var(--border); border-radius:11px; background:#fff;">
-                <div>
-                    <div style="font-weight:800; font-size:13.5px; color:var(--text);">${escapeHtml(v.label)}</div>
-                    <div style="font-size:12px; font-weight:700; color:var(--brand-dark);">₹${Number(v.price).toFixed(0)} <span style="font-weight:500; color:${st > 0 ? '#059669' : '#dc2626'};">• ${st > 0 ? 'उपलब्ध' : 'स्टॉक खत्म'}</span></div>
+            const sel = vIdx === detailVariantIdx;
+            const thumb = safeMediaUrl(v.image) || safeMediaUrl(it.image);
+            return `<button type="button" data-det-vsel="${vIdx}" style="flex:0 0 auto; width:82px; padding:5px; border-radius:10px; border:${sel ? '2px solid #db2777' : '1px solid var(--border)'}; background:${sel ? '#fdf2f8' : '#fff'}; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; opacity:${st > 0 ? '1' : '0.55'};">
+                <div style="width:54px; height:54px; border-radius:7px; overflow:hidden; background:#f8fafc; display:flex; align-items:center; justify-content:center; border:1px solid #e2e8f0;">
+                    ${thumb ? `<img src="${escapeHtml(thumb)}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:22px;">${catEmoji(it.category)}</span>`}
                 </div>
-                <div>
-                    ${st <= 0 && !inC
-                        ? `<span style="font-size:11px; color:#dc2626; font-weight:700;">खत्म</span>`
-                        : inC
-                            ? `<div class="stepper" style="min-width:96px;">
-                                 <button type="button" data-det-vdec="${vIdx}">−</button>
-                                 <span style="font-size:13px; font-weight:800;">${inC.quantity}</span>
-                                 <button type="button" data-det-vadd="${vIdx}">+</button>
-                               </div>`
-                            : `<button type="button" data-det-vadd="${vIdx}" style="padding:7px 14px; font-size:12px;">+ जोड़ें</button>`}
+                <div style="font-size:11px; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; text-align:center;">${escapeHtml(v.label)}</div>
+                <div style="font-size:11px; font-weight:800; color:${sel ? '#db2777' : 'var(--brand-dark)'};">₹${Number(v.price).toFixed(0)}</div>
+            </button>`;
+        }).join('');
+    }
+    function renderSimilarProducts(it, idx) {
+        const simWrap = document.getElementById('detSimilarWrap');
+        const simGrid = document.getElementById('detSimilarGrid');
+        if (!simWrap || !simGrid) return;
+        const simList = (storeData.items || [])
+            .map((x, i) => ({ x, i }))
+            .filter(({ x, i }) => i !== idx && (x.category || '') === (it.category || '') && (Number(x.stock) > 0 || (Array.isArray(x.variants) && x.variants.some(v => Number(v.stock) > 0))))
+            .slice(0, 6);
+        if (simList.length === 0) {
+            simWrap.style.display = 'none';
+            simGrid.innerHTML = '';
+            return;
+        }
+        simWrap.style.display = 'block';
+        simGrid.innerHTML = simList.map(({ x, i }) => {
+            const img = safeMediaUrl(x.image);
+            return `<div data-det-sim="${i}" style="flex:0 0 auto; width:96px; border:1px solid var(--border); border-radius:10px; padding:6px; background:#fff; cursor:pointer;">
+                <div style="width:100%; height:64px; border-radius:7px; background:#f8fafc; display:flex; align-items:center; justify-content:center; overflow:hidden; margin-bottom:4px;">
+                    ${img ? `<img src="${escapeHtml(img)}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:24px;">${catEmoji(x.category)}</span>`}
                 </div>
+                <div style="font-size:11px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(x.name)}</div>
+                <div style="font-size:11.5px; font-weight:800; color:var(--brand-dark);">₹${Number(x.price).toFixed(0)}</div>
             </div>`;
         }).join('');
     }
+    function openProductDetail(idx, vIdx = 0) {
+        const it = storeData.items[idx];
+        if (!it) return;
+        detailItemIdx = idx;
+        detailVariantIdx = (Array.isArray(it.variants) && it.variants[vIdx]) ? vIdx : 0;
+        recentlyViewed = [it.name, ...recentlyViewed.filter(n => n !== it.name)].slice(0, 8);
+        safeSet('cust_recent_viewed', JSON.stringify(recentlyViewed));
+        renderStore();
+        renderActiveDetailView();
+        renderSimilarProducts(it, idx);
+        document.getElementById('productDetailModal').classList.add('open');
+    }
     document.getElementById('detVariantsWrap').addEventListener('click', e => {
         if (detailItemIdx === null) return;
-        const it = storeData.items[detailItemIdx];
-        if (!it || !Array.isArray(it.variants)) return;
-        const addBtn = e.target.closest('[data-det-vadd]');
-        const decBtn = e.target.closest('[data-det-vdec]');
-        if (addBtn) {
-            const v = it.variants[Number(addBtn.dataset.detVadd)];
-            if (!v) return;
-            const cName = `${it.name} (${v.label})`;
-            const ex = cart.find(c => c.name === cName);
-            const maxAv = (Number(v.stock) || 0) - (ex ? ex.quantity : 0);
-            if (maxAv < 1) { showToast('स्टॉक सीमा समाप्त'); return; }
-            if (ex) { ex.quantity += 1; ex.price = Number(v.price) || 0; }
-            else cart.push({ name: cName, baseName: it.name, variantLabel: v.label, price: Number(v.price) || 0, unit: it.unit || 'pcs', quantity: 1 });
-            saveCart();
-            renderDetailVariants(it);
-            showToast(`${cName} कार्ट में जुड़ा ✓`);
-        } else if (decBtn) {
-            const v = it.variants[Number(decBtn.dataset.detVdec)];
-            if (!v) return;
-            const cName = `${it.name} (${v.label})`;
-            const ci = cart.findIndex(c => c.name === cName);
-            if (ci !== -1) {
-                cart[ci].quantity -= 1;
-                if (cart[ci].quantity <= 0) cart.splice(ci, 1);
-                saveCart();
-                renderDetailVariants(it);
-            }
+        const selBtn = e.target.closest('[data-det-vsel]');
+        if (selBtn) {
+            detailVariantIdx = Number(selBtn.dataset.detVsel) || 0;
+            renderActiveDetailView();
         }
+    });
+    document.getElementById('detSimilarGrid').addEventListener('click', e => {
+        const simCard = e.target.closest('[data-det-sim]');
+        if (simCard) openProductDetail(Number(simCard.dataset.detSim), 0);
     });
 
         function applyLangUI() {
@@ -1701,8 +1762,10 @@
             e.stopPropagation();
             const it = storeData.items[Number(oos.dataset.oosWa)];
             if (!it) return;
+            const vObj = (oos.dataset.vidx !== undefined && Array.isArray(it.variants)) ? it.variants[Number(oos.dataset.vidx)] : null;
+            const nm = vObj ? `${it.name} (${vObj.label})` : it.name;
             const shopWa = normalizePhone(storeData.whatsappPhone);
-            const msg = `नमस्ते *${storeData.shopName}*, क्या *${it.name}* अभी उपलब्ध हो सकता है? मुझे यह मंगाना है।`;
+            const msg = `नमस्ते *${storeData.shopName}*, क्या *${nm}* अभी उपलब्ध हो सकता है? मुझे यह मंगाना है।`;
             const url = shopWa.length === 10
                 ? `https://wa.me/91${shopWa}?text=${encodeURIComponent(msg)}`
                 : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -1725,16 +1788,25 @@
         const d = e.target.closest('[data-dec]');
         const r = e.target.closest('[data-rem]');
         const det = e.target.closest('[data-detail]');
-        if (a) addItem(Number(a.dataset.add));
-        else if (d) {
+        if (a) {
+            const vIdx = a.dataset.vidx !== undefined ? Number(a.dataset.vidx) : null;
+            addItem(Number(a.dataset.add), vIdx);
+        } else if (d) {
             const it = storeData.items[Number(d.dataset.dec)];
-            const idx = cart.findIndex(c => c.name === it.name);
+            if (!it) return;
+            const vObj = (d.dataset.vidx !== undefined && Array.isArray(it.variants)) ? it.variants[Number(d.dataset.vidx)] : null;
+            const cName = vObj ? `${it.name} (${vObj.label})` : it.name;
+            const idx = cart.findIndex(c => c.name === cName);
             if (idx !== -1) { cart[idx].quantity -= 1; if (cart[idx].quantity <= 0) cart.splice(idx, 1); saveCart(); }
         } else if (r) {
             const it = storeData.items[Number(r.dataset.rem)];
+            if (!it) return;
             cart = cart.filter(c => c.name !== it.name);
             saveCart();
-        } else if (det) openProductDetail(Number(det.dataset.detail));
+        } else if (det) {
+            const vIdx = det.dataset.vidx !== undefined ? Number(det.dataset.vidx) : 0;
+            openProductDetail(Number(det.dataset.detail), vIdx);
+        }
     }
     ['productGrid', 'flashDealsShelf', 'budgetShelf', 'recentViewedShelf', 'wishlistGrid'].forEach(id => {
         const el = document.getElementById(id);
@@ -1799,18 +1871,33 @@
     });
     document.getElementById('btnDetAdd').addEventListener('click', () => {
         if (detailItemIdx === null) return;
+        const it = storeData.items[detailItemIdx];
+        const hasVars = it && Array.isArray(it.variants) && it.variants.length > 0;
         document.getElementById('productDetailModal').classList.remove('open');
-        addItem(detailItemIdx);
+        addItem(detailItemIdx, hasVars ? detailVariantIdx : null);
     });
     document.getElementById('btnDetBuyNow').addEventListener('click', () => {
         if (detailItemIdx === null) return;
         const it = storeData.items[detailItemIdx];
-        if (!it || it.stock <= 0) return;
-        const ex = cart.find(c => c.name === it.name);
-        if (!ex) {
-            const q = isMeasureUnit(it.unit) ? Math.min(0.5, Number(it.stock)) : 1;
-            cart.push({ name: it.name, price: Number(it.price) || 0, unit: it.unit || 'pcs', wholesaleMin: it.wholesaleMin || 0, wholesalePrice: it.wholesalePrice || 0, quantity: q });
-            saveCart();
+        if (!it) return;
+        const hasVars = Array.isArray(it.variants) && it.variants.length > 0;
+        if (hasVars) {
+            const v = it.variants[detailVariantIdx] || it.variants[0];
+            if (!v || Number(v.stock) <= 0) return;
+            const cName = `${it.name} (${v.label})`;
+            const ex = cart.find(c => c.name === cName);
+            if (!ex) {
+                cart.push({ name: cName, baseName: it.name, variantLabel: v.label, price: Number(v.price) || 0, unit: it.unit || 'pcs', quantity: 1 });
+                saveCart();
+            }
+        } else {
+            if (it.stock <= 0) return;
+            const ex = cart.find(c => c.name === it.name);
+            if (!ex) {
+                const q = isMeasureUnit(it.unit) ? Math.min(0.5, Number(it.stock)) : 1;
+                cart.push({ name: it.name, price: Number(it.price) || 0, unit: it.unit || 'pcs', wholesaleMin: it.wholesaleMin || 0, wholesalePrice: it.wholesalePrice || 0, quantity: q });
+                saveCart();
+            }
         }
         document.getElementById('productDetailModal').classList.remove('open');
         document.getElementById('btnOpenCart').click();
@@ -1818,7 +1905,11 @@
     document.getElementById('btnDetShare').addEventListener('click', () => {
         if (detailItemIdx === null) return;
         const it = storeData.items[detailItemIdx];
-        const txt = `देखो *${storeData.shopName}* पर यह बढ़िया ऑफर:\n*${it.name}* — सिर्फ *₹${it.price}*${it.mrp > it.price ? ' (MRP ₹' + it.mrp + ')' : ''}!\nऑर्डर करें: ${location.href}`;
+        const hasVars = it && Array.isArray(it.variants) && it.variants.length > 0;
+        const v = hasVars ? (it.variants[detailVariantIdx] || it.variants[0]) : null;
+        const nm = v ? `${it.name} (${v.label})` : it.name;
+        const pr = v ? v.price : it.price;
+        const txt = `देखो *${storeData.shopName}* पर यह बढ़िया ऑफर:\n*${nm}* — सिर्फ *₹${pr}*${!v && it.mrp > it.price ? ' (MRP ₹' + it.mrp + ')' : ''}!\nऑर्डर करें: ${location.href}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
     });
 
