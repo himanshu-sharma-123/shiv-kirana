@@ -1935,6 +1935,7 @@
         const signupBtn = document.getElementById("btnAuthSignup");
         const formWrap = document.getElementById("authFormWrap");
         if (userEmail) {
+            try { localStorage.setItem("pos_last_auth_email", userEmail); } catch (e) {}
             badge.textContent = "✓ " + userEmail;
             badge.className = "pill";
             logoutBtn.style.display = "inline-flex";
@@ -1944,6 +1945,13 @@
             updateCloudBadge("☁️ जुड़ा", true);
             if (typeof startRealtimeSync === "function" && (!unsubscribeOrders || !unsubscribeCloud)) startRealtimeSync();
         } else {
+            const emailInp = document.getElementById("authEmailInput");
+            if (emailInp && !emailInp.value.trim()) {
+                try {
+                    const lastEm = localStorage.getItem("pos_last_auth_email") || "";
+                    if (lastEm) emailInp.value = lastEm;
+                } catch (e) {}
+            }
             badge.textContent = "लॉगिन नहीं";
             badge.className = "pill offline";
             logoutBtn.style.display = "none";
@@ -2225,11 +2233,7 @@
         document.documentElement.style.setProperty('--brand-light', light);
         const initials = (shopName || 'SK').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
         const av = document.getElementById("brandAvatar");
-        if (shopLogo) {
-            av.innerHTML = `<img src="${escapeHtml(shopLogo)}" alt="" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
-        } else {
-            av.innerHTML = `<img src="./icon-192.png" alt="${escapeHtml(initials)}" onerror="this.parentNode.textContent=this.alt" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
-        }
+        av.innerHTML = `<img src="./icon-192.png" alt="${escapeHtml(initials)}" onerror="this.parentNode.textContent=this.alt" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
         document.getElementById("mainTitle").textContent = shopName + " Billing";
         document.title = shopName;
         const modeTxt = gstEnabled ? (gstMode === 'inclusive' ? 'GST Incl.' : 'GST Excl.') : 'Simple Bill';
@@ -2309,7 +2313,7 @@
                 badgeTag: it.badgeTag || '',
                 description: it.description || '',
                 splitVariantsOnline: it.splitVariantsOnline !== false,
-                variants: Array.isArray(it.variants) && it.variants.length > 0 ? it.variants.map(v => ({ label: v.label, price: Number(v.price) || 0, stock: Number(v.stock) || 0, image: v.image || "" })) : []
+                variants: Array.isArray(it.variants) && it.variants.length > 0 ? it.variants.map(v => ({ label: v.label, price: Number(v.price) || 0, mrp: Number(v.mrp) || 0, stock: Number(v.stock) || 0, image: v.image || "" })) : []
             }))
         };
     }
@@ -2565,6 +2569,7 @@
         } catch (e) {}
     }
     window._startRealtimeSync = startRealtimeSync;
+    window._needsRealtimeSync = () => (!unsubscribeCloud || !unsubscribeOrders);
 
     function logStockMove(itemName, delta, reason) {
         if (!itemName || !delta) return;
@@ -3707,7 +3712,7 @@
 
     // HD 2x Native Canvas PNG Receipt Generator (100% offline, zero external libs!)
     async function renderReceiptCanvas(bill) {
-        const logoImg = shopLogo ? await loadImageForCanvas(shopLogo) : null;
+        const logoImg = await loadImageForCanvas('./icon-192.png');
         const scale = 2;
         const w = 560;
         const rowH = 34;
@@ -4096,7 +4101,7 @@
 
         document.getElementById("receiptBody").innerHTML = `
             <div id="printableReceipt">
-                ${shopLogo ? `<div style="text-align:center; margin-bottom:4px;"><img src="${escapeHtml(shopLogo)}" alt="" style="width:42px; height:42px; border-radius:10px; object-fit:cover;"></div>` : ''}
+                <div style="text-align:center; margin-bottom:4px;"><img src="./icon-192.png" alt="" onerror="this.style.display='none'" style="width:44px; height:44px; border-radius:10px; object-fit:cover;"></div>
                 <h3 style="text-align:center; margin-bottom:4px;">${escapeHtml(bill.shopName)}</h3>
                 ${shopAddress ? `<p style="font-size:11px; text-align:center; color:#475569;">📍 ${escapeHtml(shopAddress)}${shopHours ? ' • ' + escapeHtml(shopHours) : ''}</p>` : ''}
                 ${bill.cancelled ? '<p style="text-align:center;"><span class="cancelled-badge">रद्द बिल (CANCELLED)</span></p>' : ''}
@@ -4297,17 +4302,22 @@
         if (!wrap) return;
         const row = document.createElement("div");
         row.className = "variant-form-row";
-        row.style.cssText = "display:grid; grid-template-columns:34px 1.2fr 0.8fr 0.8fr 0.7fr auto; gap:4px; align-items:center;";
+        row.style.cssText = "background:#f8fafc; border:1px solid var(--border); border-radius:9px; padding:6px; display:flex; flex-direction:column; gap:5px;";
         const imgVal = (v.image || '').trim();
         row.innerHTML = `
-            <button type="button" class="outline vf-img-btn" title="प्रकार की फोटो चुनें" style="width:34px; height:32px; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:13px;">${imgVal ? `<img src="${escapeHtml(imgVal)}" style="width:100%; height:100%; object-fit:cover;">` : '📷'}</button>
-            <input type="file" class="vf-file" accept="image/*" style="display:none;">
-            <input type="hidden" class="vf-img" value="${escapeHtml(imgVal)}">
-            <input type="text" class="vf-label" placeholder="नाम (₹5 वाला)" value="${escapeHtml(v.label || '')}" style="padding:6px 6px; font-size:11px;">
-            <input type="number" class="vf-price" min="0.5" step="0.5" placeholder="रेट ₹" value="${v.price > 0 ? v.price : ''}" style="padding:6px 6px; font-size:11px;">
-            <input type="number" class="vf-cost" min="0" step="0.5" placeholder="खरीद ₹" value="${v.costPrice > 0 ? v.costPrice : ''}" style="padding:6px 6px; font-size:11px;">
-            <input type="number" class="vf-stock" min="0" step="1" placeholder="स्टॉक" value="${v.stock !== undefined ? v.stock : 10}" style="padding:6px 6px; font-size:11px;">
-            <button type="button" class="danger vf-del" style="padding:5px 7px; font-size:11px;">×</button>
+            <div style="display:grid; grid-template-columns:34px 1fr auto; gap:5px; align-items:center;">
+                <button type="button" class="outline vf-img-btn" title="प्रकार की फोटो चुनें" style="width:34px; height:32px; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:13px;">${imgVal ? `<img src="${escapeHtml(imgVal)}" style="width:100%; height:100%; object-fit:cover;">` : '📷'}</button>
+                <input type="file" class="vf-file" accept="image/*" style="display:none;">
+                <input type="hidden" class="vf-img" value="${escapeHtml(imgVal)}">
+                <input type="text" class="vf-label" placeholder="नाम (जैसे ₹10 वाला, ₹20 वाला)" value="${escapeHtml(v.label || '')}" style="padding:6px 8px; font-size:11.5px; font-weight:600;">
+                <button type="button" class="danger vf-del" style="padding:5px 8px; font-size:11px;">×</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:5px;">
+                <input type="number" class="vf-mrp" min="0" step="0.5" placeholder="MRP ₹" value="${v.mrp > 0 ? v.mrp : ''}" style="padding:5px 6px; font-size:11px;">
+                <input type="number" class="vf-price" min="0.5" step="0.5" placeholder="बेचें ₹" value="${v.price > 0 ? v.price : ''}" style="padding:5px 6px; font-size:11px;">
+                <input type="number" class="vf-cost" min="0" step="0.5" placeholder="खरीद ₹" value="${v.costPrice > 0 ? v.costPrice : ''}" style="padding:5px 6px; font-size:11px;">
+                <input type="number" class="vf-stock" min="0" step="1" placeholder="स्टॉक" value="${v.stock !== undefined ? v.stock : 10}" style="padding:5px 6px; font-size:11px;">
+            </div>
         `;
         const imgBtn = row.querySelector(".vf-img-btn");
         const fInp = row.querySelector(".vf-file");
@@ -4330,6 +4340,7 @@
         const rows = Array.from(document.querySelectorAll("#variantRowsWrap .variant-form-row"));
         return rows.map(r => ({
             label: (r.querySelector(".vf-label").value || "").trim(),
+            mrp: Math.max(0, parseFloat((r.querySelector(".vf-mrp") || {}).value) || 0),
             price: parseFloat(r.querySelector(".vf-price").value) || 0,
             costPrice: Math.max(0, parseFloat(r.querySelector(".vf-cost").value) || 0),
             stock: Math.max(0, parseFloat(r.querySelector(".vf-stock").value) || 0),
@@ -4338,6 +4349,11 @@
     }
     document.getElementById("btnAddVariantRow").addEventListener("click", () => appendVariantRow({}));
 
+    function variantDisplayLabel(item, v) {
+        if (!v) return '';
+        const dup = Array.isArray(item.variants) && item.variants.filter(x => x.label === v.label).length > 1;
+        return dup ? `${v.label} ₹${Number(v.price).toFixed(0)}` : v.label;
+    }
     function openVariantPicker(idx) {
         const item = inventory[idx];
         if (!item || !Array.isArray(item.variants) || item.variants.length === 0) return;
@@ -4351,12 +4367,13 @@
         const box = document.getElementById("variantPickerList");
         if (!item || !box) return;
         box.innerHTML = item.variants.map((v, vIdx) => {
-            const cName = `${item.name} (${v.label})`;
+            const vLbl = variantDisplayLabel(item, v);
+            const cName = `${item.name} (${vLbl})`;
             const inC = cart.find(c => c.name === cName);
             const st = Number(v.stock) || 0;
             return `<div class="list-row" style="padding:8px 10px; border:1px solid var(--border); border-radius:10px;">
                 <div>
-                    <div style="font-weight:800; font-size:13.5px;">${escapeHtml(v.label)}</div>
+                    <div style="font-weight:800; font-size:13.5px;">${escapeHtml(vLbl)}</div>
                     <div style="font-size:12px; color:var(--muted);">₹${Number(v.price).toFixed(0)} • स्टॉक: ${st}</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
@@ -4379,21 +4396,22 @@
         const addBtn = e.target.closest("[data-vp-add]");
         const decBtn = e.target.closest("[data-vp-dec]");
         if (addBtn) {
-            const v = item.variants[Number(addBtn.dataset.vpAdd)];
+            const vIdx = Number(addBtn.dataset.vpAdd);
+            const v = item.variants[vIdx];
             if (!v) return;
-            const cName = `${item.name} (${v.label})`;
+            const cName = `${item.name} (${variantDisplayLabel(item, v)})`;
             const ex = cart.find(c => c.name === cName);
             const maxAv = (Number(v.stock) || 0) - (ex ? ex.quantity : 0);
             if (maxAv < 1) { showToast("स्टॉक सीमा समाप्त!"); return; }
             if (ex) { ex.quantity += 1; ex.price = v.price; ex.costPrice = v.costPrice || 0; }
-            else cart.push({ name: cName, baseName: item.name, variantLabel: v.label, price: v.price, costPrice: v.costPrice || 0, unit: item.unit || 'pcs', quantity: 1, gst: item.gst || 0 });
+            else cart.push({ name: cName, baseName: item.name, variantLabel: v.label, variantIdx: vIdx, price: v.price, costPrice: v.costPrice || 0, unit: item.unit || 'pcs', quantity: 1, gst: item.gst || 0 });
             playPosBeep('add');
             saveData();
             renderVariantPickerList();
         } else if (decBtn) {
             const v = item.variants[Number(decBtn.dataset.vpDec)];
             if (!v) return;
-            const cName = `${item.name} (${v.label})`;
+            const cName = `${item.name} (${variantDisplayLabel(item, v)})`;
             const ci = cart.findIndex(c => c.name === cName);
             if (ci !== -1) {
                 cart[ci].quantity -= 1;
@@ -4521,7 +4539,7 @@
         const variants = readVariantRowsFromForm();
         let price = parseFloat(document.getElementById("prodPrice").value);
         let costPrice = Math.max(0, parseFloat(document.getElementById("prodCost").value) || 0);
-        const mrp = Math.max(0, parseFloat(document.getElementById("prodMrp").value) || 0);
+        let mrp = Math.max(0, parseFloat(document.getElementById("prodMrp").value) || 0);
         const expiry = document.getElementById("prodExpiry").value || "";
         let baseStock = parseFloat(document.getElementById("prodStock").value) || 0;
         const addStock = idx >= 0 ? (parseFloat(document.getElementById("prodAddStock").value) || 0) : 0;
@@ -4530,6 +4548,7 @@
 
         if (variants.length > 0) {
             price = Math.min(...variants.map(v => v.price));
+            if (!mrp && variants[0].mrp > 0) mrp = variants[0].mrp;
             if (!costPrice && variants[0].costPrice > 0) costPrice = variants[0].costPrice;
             baseStock = variants.reduce((s, v) => s + (Number(v.stock) || 0), 0);
         }
@@ -4843,6 +4862,7 @@
                     ${ord.listPhoto ? `<div style="margin:4px 0;"><img src="${escapeHtml(ord.listPhoto)}" alt="ग्राहक की राशन पर्ची" style="max-width:140px; max-height:140px; border-radius:8px; border:1px solid var(--border); object-fit:cover;"></div>` : ''}
                     ${rateMismatch ? `<div style="font-size:11.5px; color:#dc2626; font-weight:800; background:#fef2f2; border:1px solid #fecaca; padding:3px 7px; border-radius:6px;">⚠️ रेट अंतर चेतावनी: ऑर्डर ₹${ordSub.toFixed(0)} जबकि असली POS रेट ₹${expectedSub.toFixed(0)}</div>` : ""}
                     ${ord.utr ? `<div style="font-size:11.5px; color:#1d4ed8; font-weight:700;">💳 UPI UTR/Ref: #${escapeHtml(ord.utr)} (अपने UPI ऐप में चेक करें)</div>` : ""}
+                    ${ord.upiScreenshot ? `<div style="margin:4px 0;"><div style="font-size:11px; font-weight:700; color:#059669; margin-bottom:3px;">📸 ग्राहक का UPI पेमेंट स्क्रीनशॉट (बड़ा देखने के लिए टैप करें):</div><img src="${escapeHtml(ord.upiScreenshot)}" data-zoom-shot="${idx}" alt="UPI पेमेंट स्क्रीनशॉट" style="max-width:120px; max-height:140px; border-radius:8px; border:1px solid #a7f3d0; object-fit:cover; cursor:pointer;"></div>` : ""}
                     ${st === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
                     <div style="font-size:11.5px; color:var(--muted);">📍 ${escapeHtml(ord.address || 'दुकान से पिकअप')}${ord.distanceKm !== undefined && ord.distanceKm !== null && ord.distanceKm !== '' ? ` • 📏 <b>${Number(ord.distanceKm).toFixed(1)} किमी</b>` : ''} • कुल: <b>${ord.orderType === 'list' && Number(ord.total || 0) === 0 ? 'बिल बनाते समय तय होगा' : '₹' + Number(ord.total || 0).toFixed(2)}</b> (${escapeHtml((ord.payMode || 'cod').toUpperCase())})</div>
                     ${(ord.locationUrl && /^https:\/\/(maps\.google\.|www\.google\.com\/maps|maps\.app\.goo\.gl)/.test(String(ord.locationUrl))) ? `<div><a href="${escapeHtml(ord.locationUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:4px 9px; border-radius:7px; font-size:11.5px; font-weight:800; text-decoration:none;">🗺️ ग्राहक की लाइव लोकेशन खोलें (Google Maps)</a></div>` : ''}
@@ -5041,6 +5061,23 @@
         renderOnlineOrdersModal();
     });
     document.getElementById("onlineOrderSearchInput").addEventListener("input", () => renderOnlineOrdersModal());
+    document.getElementById("onlineOrdersList").addEventListener("click", e => {
+        const imgEl = e.target.closest("[data-zoom-shot]");
+        if (!imgEl) return;
+        const src = imgEl.getAttribute("src");
+        if (!src) return;
+        let ov = document.getElementById("posImgZoomOverlay");
+        if (!ov) {
+            ov = document.createElement("div");
+            ov.id = "posImgZoomOverlay";
+            ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;";
+            ov.innerHTML = `<img id="posImgZoomTarget" style="max-width:94vw;max-height:82vh;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.45);background:#fff;"><button type="button" style="margin-top:12px;background:#fff;color:#0f172a;padding:8px 18px;border-radius:10px;font-weight:800;">✕ बंद करें</button>`;
+            ov.addEventListener("click", () => { ov.style.display = "none"; });
+            document.body.appendChild(ov);
+        }
+        document.getElementById("posImgZoomTarget").src = src;
+        ov.style.display = "flex";
+    });
     document.getElementById("btnClearOldOrders").addEventListener("click", () => {
         const oldCount = onlineOrders.filter(o => o.status === 'delivered' || o.status === 'cancelled').length;
         if (oldCount === 0) { showToast("साफ करने के लिए कोई डिलीवर या कैंसल ऑर्डर नहीं है"); return; }
@@ -5272,7 +5309,11 @@
             if (cItem.baseName && cItem.variantLabel) {
                 const inv = inventory.find(i => i.name === cItem.baseName);
                 if (inv && Array.isArray(inv.variants)) {
-                    const v = inv.variants.find(x => x.label === cItem.variantLabel);
+                    const v = (cItem.variantIdx !== undefined && inv.variants[cItem.variantIdx] && inv.variants[cItem.variantIdx].label === cItem.variantLabel)
+                        ? inv.variants[cItem.variantIdx]
+                        : (inv.variants.find(x => `${inv.name} (${variantDisplayLabel(inv, x)})` === cItem.name)
+                            || inv.variants.find(x => x.label === cItem.variantLabel && Number(x.price) === Number(cItem.price))
+                            || inv.variants.find(x => x.label === cItem.variantLabel));
                     if (v) v.stock = Math.max(0, Math.round(((Number(v.stock) || 0) - cItem.quantity) * 1000) / 1000);
                     inv.stock = Math.max(0, Math.round(inv.variants.reduce((s, x) => s + (Number(x.stock) || 0), 0) * 1000) / 1000);
                     logStockMove(cItem.name, -cItem.quantity, 'बिक्री बिल');
@@ -5993,8 +6034,17 @@
     document.getElementById("btnRetryFirebase").addEventListener("click", async () => {
         const ok = await ensureFirebaseReady();
         if (ok) {
-            setCloudFeedback("Firebase (kirana-shiv-store) से जुड़ गया है ✓ अब लॉगिन या सिंक करें।", false);
-            showToast("Firebase जुड़ गया ✓");
+            const curUser = window._firebaseBridge && window._firebaseBridge.getCurrentUser ? window._firebaseBridge.getCurrentUser() : null;
+            if (curUser) {
+                updateAuthUI(curUser.email);
+                startRealtimeSync();
+                setCloudFeedback("Firebase (kirana-shiv-store) से फिर जुड़ गया है ✓ क्लाउड सिंक चालू है।", false);
+                showToast("क्लाउड सिंक फिर से जुड़ गया ✓");
+            } else {
+                updateAuthUI(null);
+                setCloudFeedback("Firebase (kirana-shiv-store) से जुड़ गया है ✓ अब लॉगिन करें।", false);
+                showToast("Firebase जुड़ गया ✓");
+            }
         } else {
             const errTxt = window._firebaseInitError ? ` (${window._firebaseInitError})` : "";
             setCloudFeedback("Firebase अभी उपलब्ध नहीं है" + errTxt + " — इंटरनेट या लाइव HTTPS लिंक (Netlify/Firebase Hosting) पर खोलें। आपका लोकल डेटा 100% सुरक्षित है।", true);
@@ -7074,13 +7124,14 @@
     };
 
     let firebaseIniting = false;
+    let firebaseAuthRef = null;
     async function initFirebase() {
         if (window._firebaseBridge || firebaseIniting) return;
         firebaseIniting = true;
         try {
             const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js");
             const { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, query, orderBy, limit, updateDoc } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
-            const { getAuth, setPersistence, browserLocalPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
+            const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
 
             const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
             if (location.protocol === "http:" || location.protocol === "https:") {
@@ -7090,8 +7141,15 @@
                 } catch (e) {}
             }
             const db = getFirestore(app);
-            const auth = getAuth(app);
-            try { await setPersistence(auth, browserLocalPersistence); } catch (e) {}
+            let auth;
+            try {
+                auth = initializeAuth(app, {
+                    persistence: [indexedDBLocalPersistence, browserLocalPersistence]
+                });
+            } catch (e) {
+                auth = getAuth(app);
+            }
+            firebaseAuthRef = auth;
 
             window._firebaseInitError = "";
             window._firebaseBridge = {
@@ -7114,6 +7172,7 @@
                     snap => { if (snap.exists()) cb(snap.data()); },
                     err => { if (onErr) onErr(err); }
                 ),
+                getCurrentUser: () => auth.currentUser,
                 login: (email, pass) => signInWithEmailAndPassword(auth, email, pass),
                 signup: (email, pass) => createUserWithEmailAndPassword(auth, email, pass),
                 logout: () => signOut(auth)
@@ -7121,15 +7180,18 @@
             onAuthStateChanged(auth, user => {
                 if (window._updateAuthUI) window._updateAuthUI(user ? user.email : null);
             });
-            const initialUser = await new Promise(resolve => {
-                const unsub = onAuthStateChanged(auth, u => { unsub(); resolve(u); });
-                setTimeout(() => resolve(auth.currentUser || null), 1500);
-            });
-            if (initialUser) {
-                if (window._updateCloudBadge) window._updateCloudBadge("☁️ जुड़ा", true);
-                if (window._startRealtimeSync) window._startRealtimeSync();
+            if (typeof auth.authStateReady === "function") {
+                await auth.authStateReady();
             } else {
-                if (window._updateCloudBadge) window._updateCloudBadge("🔐 लॉगिन बाकी", false);
+                await new Promise(resolve => {
+                    const unsub = onAuthStateChanged(auth, () => { unsub(); resolve(); });
+                });
+            }
+            const initialUser = auth.currentUser;
+            if (initialUser) {
+                if (window._updateAuthUI) window._updateAuthUI(initialUser.email);
+            } else {
+                if (window._updateAuthUI) window._updateAuthUI(null);
             }
         } catch (e) {
             window._firebaseInitError = (e && e.message) ? e.message : "Network/Offline";
@@ -7139,8 +7201,25 @@
         }
     }
 
+    async function reconnectCloudSync() {
+        if (!window._firebaseBridge) {
+            await initFirebase();
+            return;
+        }
+        if (firebaseAuthRef && firebaseAuthRef.currentUser && navigator.onLine !== false) {
+            if (!window._needsRealtimeSync || window._needsRealtimeSync()) {
+                if (window._updateCloudBadge) window._updateCloudBadge("☁️ जुड़ा", true);
+                if (window._startRealtimeSync) window._startRealtimeSync();
+            }
+        }
+    }
+
     window._retryFirebaseInit = initFirebase;
-    window.addEventListener("online", () => { initFirebase(); });
+    window._reconnectCloudSync = reconnectCloudSync;
+    window.addEventListener("online", () => { reconnectCloudSync(); });
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") reconnectCloudSync();
+    });
     initFirebase();
 </script>
 </body>

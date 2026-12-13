@@ -667,7 +667,16 @@
             <div id="storeUpiQrBox" style="background:#fff; padding:8px; border-radius:10px; display:inline-flex;"></div>
             <p id="storeUpiSub" style="font-size:11px; color:#334155; margin-top:4px;"></p>
             <a id="btnOpenUpiApp" href="#" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; padding:8px 14px; background:#059669; color:#fff; border-radius:9px; font-size:12px; font-weight:800; text-decoration:none;">📱 UPI ऐप से पे करें (GPay / PhonePe)</a>
-            <input type="text" id="ordUpiUtr" maxlength="16" placeholder="पेमेंट के बाद UTR / Ref नंबर के आखिरी 4-6 अंक डालें *" style="margin-top:8px; text-align:center; font-size:12px;">
+            <input type="text" id="ordUpiUtr" maxlength="16" placeholder="UTR / Ref के आखिरी 4-6 अंक (या नीचे स्क्रीनशॉट डालें)" style="margin-top:8px; text-align:center; font-size:12px;">
+            <div style="margin-top:8px;">
+                <input type="file" id="ordUpiShotInput" accept="image/*" style="display:none;">
+                <button id="btnPickUpiShot" type="button" class="outline" style="width:100%; background:#fff; color:#065f46; border:1px dashed #10b981; font-size:12px; padding:8px 10px;">📸 पेमेंट का स्क्रीनशॉट डालें</button>
+                <div id="upiShotPreviewWrap" style="display:none; align-items:center; justify-content:center; gap:8px; margin-top:8px; background:#fff; padding:6px 8px; border-radius:9px; border:1px solid #a7f3d0;">
+                    <img id="upiShotPreview" alt="UPI पेमेंट स्क्रीनशॉट" style="width:46px; height:46px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;">
+                    <span style="font-size:11.5px; font-weight:700; color:#059669; flex:1; text-align:left;">✓ स्क्रीनशॉट जुड़ा</span>
+                    <button id="btnClearUpiShot" type="button" class="outline" style="padding:4px 8px; font-size:11px; color:#dc2626; border-color:#fecaca;">✕ हटाएं</button>
+                </div>
+            </div>
         </div>
 
         <div id="storeClosedWarn" style="display:none; padding:9px; background:#fef2f2; border:1px solid #fecaca; color:#dc2626; border-radius:10px; font-size:12px; font-weight:700; text-align:center; margin-bottom:8px;">🔴 अभी दुकान बंद है — ऑर्डर अभी स्वीकार नहीं किए जा रहे।</div>
@@ -854,13 +863,8 @@
         document.title = storeData.shopName + ' — ऑनलाइन किराना स्टोर';
         document.getElementById('storeTitle').textContent = storeData.shopName;
         const avEl = document.getElementById('brandAvatar');
-        const safeLogo = safeMediaUrl(storeData.shopLogo);
-        if (safeLogo) {
-            avEl.innerHTML = `<img src="${escapeHtml(safeLogo)}" alt="" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;">`;
-        } else {
-            const ini = (storeData.shopName || 'SK').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-            avEl.innerHTML = `<img src="./icon-192.png" alt="${escapeHtml(ini)}" onerror="this.parentNode.textContent=this.alt" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;">`;
-        }
+        const ini = (storeData.shopName || 'SK').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        avEl.innerHTML = `<img src="./icon-192.png" alt="${escapeHtml(ini)}" onerror="this.parentNode.textContent=this.alt" style="width:100%; height:100%; object-fit:cover; border-radius:inherit;">`;
         const subEl = document.getElementById('storeSub');
         if (subEl && storeData.shopTagline) subEl.textContent = storeData.shopTagline;
         const annEl = document.getElementById('storeAnnouncementBar');
@@ -992,17 +996,22 @@
         return Number(c && c.price) || 0;
     }
 
+    function variantDisplayLabel(item, v) {
+        if (!v) return '';
+        const dup = Array.isArray(item.variants) && item.variants.filter(x => x.label === v.label).length > 1;
+        return dup ? `${v.label} ₹${Number(v.price).toFixed(0)}` : v.label;
+    }
     function renderProductCard(item, idx, vIdx = null) {
         const hasVars = Array.isArray(item.variants) && item.variants.length > 0;
         const activeVar = (hasVars && vIdx !== null && item.variants[vIdx]) ? item.variants[vIdx] : null;
-        const dispName = activeVar ? `${item.name} (${activeVar.label})` : item.name;
+        const dispName = activeVar ? `${item.name} (${variantDisplayLabel(item, activeVar)})` : item.name;
         const dispPrice = activeVar ? (Number(activeVar.price) || 0) : (Number(item.price) || 0);
         const dispStock = activeVar ? (Number(activeVar.stock) || 0) : (Number(item.stock) || 0);
         const dispImg = activeVar ? (safeMediaUrl(activeVar.image) || safeMediaUrl(item.image)) : safeMediaUrl(item.image);
         const inCart = cart.find(c => c.name === dispName);
         const out = dispStock <= 0;
         const liked = wishlist.includes(item.name);
-        const mrp = activeVar ? 0 : (Number(item.mrp) || 0);
+        const mrp = activeVar ? (Number(activeVar.mrp) || 0) : (Number(item.mrp) || 0);
         const pctOff = (mrp > dispPrice) ? Math.round(((mrp - dispPrice) / mrp) * 100) : 0;
         const vAttr = activeVar ? ` data-vidx="${vIdx}"` : '';
         return `
@@ -1250,7 +1259,14 @@
             if (!inv && c.baseName && c.variantLabel) {
                 const parent = (storeData.items || []).find(x => x.name === c.baseName);
                 if (parent && Array.isArray(parent.variants)) {
-                    varObj = parent.variants.find(v => v.label === c.variantLabel) || null;
+                    if (c.variantIdx !== undefined && parent.variants[c.variantIdx] && parent.variants[c.variantIdx].label === c.variantLabel) {
+                        varObj = parent.variants[c.variantIdx];
+                    } else {
+                        varObj = parent.variants.find(v => `${parent.name} (${variantDisplayLabel(parent, v)})` === c.name)
+                            || parent.variants.find(v => v.label === c.variantLabel && Number(v.price) === Number(c.price))
+                            || parent.variants.find(v => v.label === c.variantLabel)
+                            || null;
+                    }
                     if (varObj) inv = parent;
                 }
             }
@@ -1281,12 +1297,13 @@
         const hasVars = Array.isArray(item.variants) && item.variants.length > 0;
         if (hasVars && vIdx !== null && item.variants[vIdx]) {
             const v = item.variants[vIdx];
-            const cName = `${item.name} (${v.label})`;
+            const vLbl = variantDisplayLabel(item, v);
+            const cName = `${item.name} (${vLbl})`;
             const existing = cart.find(c => c.name === cName);
             const maxAv = (Number(v.stock) || 0) - (existing ? existing.quantity : 0);
             if (maxAv < 1) { showToast('यह विकल्प अभी उपलब्ध नहीं है'); return; }
             if (existing) { existing.quantity += 1; existing.price = Number(v.price) || 0; }
-            else cart.push({ name: cName, baseName: item.name, variantLabel: v.label, price: Number(v.price) || 0, unit: item.unit || 'pcs', quantity: 1 });
+            else cart.push({ name: cName, baseName: item.name, variantLabel: v.label, variantIdx: vIdx, price: Number(v.price) || 0, unit: item.unit || 'pcs', quantity: 1 });
             saveCart();
             showToast(`${cName} कार्ट में जुड़ा ✓`);
             return;
@@ -1327,7 +1344,7 @@
         const v = (hasVars && it.variants[detailVariantIdx]) ? it.variants[detailVariantIdx] : (hasVars ? it.variants[0] : null);
         if (hasVars && !it.variants[detailVariantIdx]) detailVariantIdx = 0;
 
-        const dispName = v ? `${it.name} (${v.label})` : it.name;
+        const dispName = v ? `${it.name} (${variantDisplayLabel(it, v)})` : it.name;
         const dispPrice = v ? (Number(v.price) || 0) : (Number(it.price) || 0);
         const dispStock = v ? (Number(v.stock) || 0) : (Number(it.stock) || 0);
         const dispImg = v ? (safeMediaUrl(v.image) || safeMediaUrl(it.image)) : safeMediaUrl(it.image);
@@ -1344,7 +1361,7 @@
             document.getElementById('imgLightboxModal').classList.add('open');
         };
         document.getElementById('detName').textContent = dispName;
-        const mrp = v ? 0 : (Number(it.mrp) || 0);
+        const mrp = v ? (Number(v.mrp) || 0) : (Number(it.mrp) || 0);
         const pct = mrp > dispPrice ? Math.round(((mrp - dispPrice) / mrp) * 100) : 0;
         document.getElementById('detPriceRow').innerHTML = `
             <div class="prod-price" style="font-size:22px;">₹${dispPrice.toFixed(0)}<small>${v ? '' : escapeHtml(unitSuffix(it.unit))}</small></div>
@@ -1402,8 +1419,8 @@
                 <div style="width:54px; height:54px; border-radius:7px; overflow:hidden; background:#f8fafc; display:flex; align-items:center; justify-content:center; border:1px solid #e2e8f0;">
                     ${thumb ? `<img src="${escapeHtml(thumb)}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:22px;">${catEmoji(it.category)}</span>`}
                 </div>
-                <div style="font-size:11px; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; text-align:center;">${escapeHtml(v.label)}</div>
-                <div style="font-size:11px; font-weight:800; color:${sel ? '#db2777' : 'var(--brand-dark)'};">₹${Number(v.price).toFixed(0)}</div>
+                <div style="font-size:11px; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; text-align:center;">${escapeHtml(variantDisplayLabel(it, v))}</div>
+                <div style="font-size:11px; font-weight:800; color:${sel ? '#db2777' : 'var(--brand-dark)'};">₹${Number(v.price).toFixed(0)}${Number(v.mrp) > Number(v.price) ? ` <s style="color:var(--muted);font-weight:500;font-size:9.5px;">₹${Number(v.mrp).toFixed(0)}</s>` : ''}</div>
             </button>`;
         }).join('');
     }
@@ -1480,6 +1497,45 @@
         renderStore();
         showToast(currentLang === 'en' ? 'Switched to English ✓' : 'हिंदी भाषा लागू हो गई ✓');
     });
+
+    let pendingUpiShotDataUrl = '';
+    const upiShotInp = document.getElementById('ordUpiShotInput');
+    const upiShotPrevWrap = document.getElementById('upiShotPreviewWrap');
+    const upiShotPrev = document.getElementById('upiShotPreview');
+    if (document.getElementById('btnPickUpiShot') && upiShotInp) {
+        document.getElementById('btnPickUpiShot').addEventListener('click', () => upiShotInp.click());
+    }
+    if (document.getElementById('btnClearUpiShot') && upiShotInp) {
+        document.getElementById('btnClearUpiShot').addEventListener('click', () => {
+            pendingUpiShotDataUrl = '';
+            upiShotInp.value = '';
+            if (upiShotPrevWrap) upiShotPrevWrap.style.display = 'none';
+        });
+    }
+    if (upiShotInp) {
+        upiShotInp.addEventListener('change', () => {
+            const f = upiShotInp.files && upiShotInp.files[0];
+            if (!f) return;
+            const rdr = new FileReader();
+            rdr.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 640;
+                    const sc = Math.min(1, maxW / img.width);
+                    const cv = document.createElement('canvas');
+                    cv.width = Math.round(img.width * sc);
+                    cv.height = Math.round(img.height * sc);
+                    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                    pendingUpiShotDataUrl = cv.toDataURL('image/jpeg', 0.65);
+                    if (upiShotPrev) upiShotPrev.src = pendingUpiShotDataUrl;
+                    if (upiShotPrevWrap) upiShotPrevWrap.style.display = 'flex';
+                    showToast('पेमेंट स्क्रीनशॉट जुड़ गया ✓');
+                };
+                img.src = rdr.result;
+            };
+            rdr.readAsDataURL(f);
+        });
+    }
 
     let pendingListPhotoDataUrl = '';
     const listPhotoInp = document.getElementById('listOrdPhotoInput');
@@ -1795,7 +1851,7 @@
             const it = storeData.items[Number(d.dataset.dec)];
             if (!it) return;
             const vObj = (d.dataset.vidx !== undefined && Array.isArray(it.variants)) ? it.variants[Number(d.dataset.vidx)] : null;
-            const cName = vObj ? `${it.name} (${vObj.label})` : it.name;
+            const cName = vObj ? `${it.name} (${variantDisplayLabel(it, vObj)})` : it.name;
             const idx = cart.findIndex(c => c.name === cName);
             if (idx !== -1) { cart[idx].quantity -= 1; if (cart[idx].quantity <= 0) cart.splice(idx, 1); saveCart(); }
         } else if (r) {
@@ -1884,10 +1940,11 @@
         if (hasVars) {
             const v = it.variants[detailVariantIdx] || it.variants[0];
             if (!v || Number(v.stock) <= 0) return;
-            const cName = `${it.name} (${v.label})`;
+            const cName = `${it.name} (${variantDisplayLabel(it, v)})`;
             const ex = cart.find(c => c.name === cName);
             if (!ex) {
-                cart.push({ name: cName, baseName: it.name, variantLabel: v.label, price: Number(v.price) || 0, unit: it.unit || 'pcs', quantity: 1 });
+                const vIdxUsed = it.variants.indexOf(v);
+                cart.push({ name: cName, baseName: it.name, variantLabel: v.label, variantIdx: vIdxUsed >= 0 ? vIdxUsed : 0, price: Number(v.price) || 0, unit: it.unit || 'pcs', quantity: 1 });
                 saveCart();
             }
         } else {
@@ -1907,9 +1964,10 @@
         const it = storeData.items[detailItemIdx];
         const hasVars = it && Array.isArray(it.variants) && it.variants.length > 0;
         const v = hasVars ? (it.variants[detailVariantIdx] || it.variants[0]) : null;
-        const nm = v ? `${it.name} (${v.label})` : it.name;
+        const nm = v ? `${it.name} (${variantDisplayLabel(it, v)})` : it.name;
         const pr = v ? v.price : it.price;
-        const txt = `देखो *${storeData.shopName}* पर यह बढ़िया ऑफर:\n*${nm}* — सिर्फ *₹${pr}*${!v && it.mrp > it.price ? ' (MRP ₹' + it.mrp + ')' : ''}!\nऑर्डर करें: ${location.href}`;
+        const vMrp = v ? (Number(v.mrp) || 0) : (Number(it.mrp) || 0);
+        const txt = `देखो *${storeData.shopName}* पर यह बढ़िया ऑफर:\n*${nm}* — सिर्फ *₹${pr}*${vMrp > pr ? ' (MRP ₹' + vMrp + ')' : ''}!\nऑर्डर करें: ${location.href}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener,noreferrer');
     });
 
@@ -2157,6 +2215,7 @@
             const rows = (o.items || []).map(i => `<tr><td style="padding:4px 0;">${escapeHtml(i.name)} (${escapeHtml(formatCartQty(i))})</td><td style="text-align:right; font-weight:700;">₹${(getEffectiveUnitPrice(i) * Number(i.quantity || 1)).toFixed(2)}</td></tr>`).join('');
             document.getElementById('invoicePrintBody').innerHTML = `
                 <div style="text-align:center; border-bottom:1px dashed var(--border); padding-bottom:8px; margin-bottom:8px;">
+                    <div style="margin-bottom:4px;"><img src="./icon-192.png" alt="" onerror="this.style.display='none'" style="width:42px; height:42px; border-radius:10px; object-fit:cover;"></div>
                     <b style="font-size:15px;">${escapeHtml(storeData.shopName)}</b>
                     ${storeData.shopAddress ? `<div style="font-size:11px; color:var(--muted);">${escapeHtml(storeData.shopAddress)}</div>` : ''}
                     <div style="font-size:11px; color:var(--muted);">${escapeHtml(o.dateTime || '')}</div>
@@ -2343,8 +2402,8 @@
         let utrVal = '';
         if (payMode === 'upi') {
             utrVal = ((document.getElementById('ordUpiUtr') || {}).value || '').trim();
-            if (storeData.upiId && utrVal.length < 4) {
-                showToast('कृपया UPI पेमेंट करने के बाद UTR / Ref के आखिरी 4-6 अंक डालें');
+            if (storeData.upiId && utrVal.length < 4 && !pendingUpiShotDataUrl) {
+                showToast('कृपया UPI पेमेंट के बाद स्क्रीनशॉट डालें या UTR के आखिरी 4-6 अंक लिखें');
                 return;
             }
         }
@@ -2369,6 +2428,7 @@
         const note = ((document.getElementById('ordNote') || {}).value || '').trim();
         const orderObj = {
             customerName, customerPhone, address, locationUrl, distanceKm, payMode, utr: utrVal,
+            upiScreenshot: payMode === 'upi' ? (pendingUpiShotDataUrl || '') : '',
             deliverySlot, note,
             customerUid: window._storeAuthUid || '',
             subTotal: t.subTotal, deliveryFee: t.fee, discount: t.disc, total: t.finalTotal,
@@ -2396,6 +2456,10 @@
         myOrders.unshift(orderObj);
         safeSet('cust_orders', JSON.stringify(myOrders.slice(0, 30)));
         cart = []; appliedCoupon = '';
+        pendingUpiShotDataUrl = '';
+        if (upiShotInp) upiShotInp.value = '';
+        if (upiShotPrevWrap) upiShotPrevWrap.style.display = 'none';
+        if (document.getElementById('ordUpiUtr')) document.getElementById('ordUpiUtr').value = '';
         document.getElementById('couponInput').value = '';
         document.getElementById('ordLocationUrl').value = '';
         const locSt = document.getElementById('locationStatusTxt');
@@ -2421,7 +2485,7 @@
         const cloudWarnHtml = (!sentCloud && cloudErrMsg) ? `<div style="margin-top:6px; padding:6px 8px; background:#fef2f2; color:#dc2626; border-radius:8px; font-size:11.5px; font-weight:700;">⚠️ क्लाउड पर ऑर्डर नहीं पहुंच पाया (${escapeHtml(cloudErrMsg)}) — कृपया नीचे WhatsApp से भेजें।</div>` : '';
         box.style.display = 'block';
         const pendMsg = payMode === 'upi'
-            ? '🟡 आपका ऑर्डर व UPI UTR भेज दिया गया है! दुकानदार पेमेंट चेक करके कन्फर्म करेंगे।'
+            ? '🟡 आपका ऑर्डर व UPI पेमेंट प्रूफ भेज दिया गया है! दुकानदार चेक करके कन्फर्म करेंगे।'
             : '🕒 आपका ऑर्डर दुकान पर भेज दिया गया है! दुकानदार की मंजूरी के बाद यह कन्फर्म होगा।';
         box.innerHTML = `
             <b>${pendMsg}</b> (${sentCloud ? 'दुकान के एडमिन POS पर पहुँच गया ✓' : 'लोकल सेव्ड ⚠️'})<br>
