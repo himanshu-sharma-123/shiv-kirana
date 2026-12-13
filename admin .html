@@ -1485,11 +1485,30 @@
                 <input type="text" id="prodDesc" placeholder="100% शुद्ध व ताज़ा पैक">
             </div>
         </div>
+        <div style="margin-bottom:10px; padding:9px 10px; border:1px dashed var(--border); border-radius:10px; background:var(--surface-sub);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:800; color:#334155;">📦 प्रकार / पैक वेरिएंट (जैसे ₹5, ₹10, ₹20 / 500g, 1Kg)</span>
+                <button type="button" id="btnAddVariantRow" class="outline" style="padding:4px 9px; font-size:11px;">+ प्रकार जोड़ें</button>
+            </div>
+            <div id="variantRowsWrap" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <div style="font-size:10.5px; color:var(--muted); margin-top:4px;">यदि एक ही सामान के कई पैक/रेट हैं तो यहाँ जोड़ें — कस्टमर ऐप में 1 फोटो दबाने पर सभी प्रकार दिखेंगे।</div>
+        </div>
         <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; margin-bottom:10px; cursor:pointer; background:var(--surface-sub); padding:8px 10px; border-radius:10px;">
             <input type="checkbox" id="prodHideOnline" style="width:16px; height:16px;">
             <span>🙈 ऑनलाइन स्टोर (ग्राहक ऐप) से छुपाएं (सिर्फ दुकान POS में रखें)</span>
         </label>
         <button id="btnSaveProduct" type="button" style="width:100%; padding:12px;">सामान सेव करें ✓</button>
+    </div>
+</div>
+
+<!-- MODAL: VARIANT PICKER FOR SELL GRID -->
+<div id="variantPickerModal" class="modal">
+    <div class="modal-content" style="max-width:400px;">
+        <div class="modal-head">
+            <h3 id="variantPickerTitle">📦 प्रकार चुनें</h3>
+            <button type="button" class="outline" data-close="variantPickerModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <div id="variantPickerList" style="display:flex; flex-direction:column; gap:8px; max-height:60vh; overflow-y:auto;"></div>
     </div>
 </div>
 
@@ -2285,7 +2304,8 @@
                 stock: Number(it.stock) || 0,
                 image: it.image || '',
                 badgeTag: it.badgeTag || '',
-                description: it.description || ''
+                description: it.description || '',
+                variants: Array.isArray(it.variants) && it.variants.length > 0 ? it.variants.map(v => ({ label: v.label, price: Number(v.price) || 0, stock: Number(v.stock) || 0 })) : []
             }))
         };
     }
@@ -2715,9 +2735,11 @@
                             <div class="prod-name" style="margin-top:5px;">${escapeHtml(item.name)}</div>
                         </div>
                         <div>
-                            <div class="prod-price" style="margin-bottom:6px;">${item.mrp > item.price ? `<s style="font-size:11px; color:var(--muted); margin-right:4px;">₹${Number(item.mrp).toFixed(0)}</s>` : ''}₹${Number(item.price).toFixed(0)}<small>${escapeHtml(unitSuffix(item.unit))}</small>${item.wholesaleMin > 0 && item.wholesalePrice > 0 ? ` <span style="font-size:10px; background:#eff6ff; color:#1d4ed8; padding:1px 5px; border-radius:6px; font-weight:700;">${item.wholesaleMin}+ पर ₹${item.wholesalePrice}</span>` : ""}</div>
+                            <div class="prod-price" style="margin-bottom:6px;">${Array.isArray(item.variants) && item.variants.length > 0 ? `₹${Number(item.price).toFixed(0)} से <span style="font-size:10px; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:6px; font-weight:800;">📦 ${item.variants.length} प्रकार</span>` : `${item.mrp > item.price ? `<s style="font-size:11px; color:var(--muted); margin-right:4px;">₹${Number(item.mrp).toFixed(0)}</s>` : ''}₹${Number(item.price).toFixed(0)}<small>${escapeHtml(unitSuffix(item.unit))}</small>${item.wholesaleMin > 0 && item.wholesalePrice > 0 ? ` <span style="font-size:10px; background:#eff6ff; color:#1d4ed8; padding:1px 5px; border-radius:6px; font-weight:700;">${item.wholesaleMin}+ पर ₹${item.wholesalePrice}</span>` : ""}`}</div>
                             ${
-                                item.stock <= 0 && !inCart
+                                Array.isArray(item.variants) && item.variants.length > 0
+                                    ? `<button type="button" class="outline" data-pick-variant="${idx}" style="width:100%; border-color:var(--brand); color:var(--brand-dark);">📦 प्रकार चुनें (${item.variants.length})</button>`
+                                    : item.stock <= 0 && !inCart
                                     ? `<button type="button" disabled style="width:100%; background:#f1f5f9; color:#94a3b8; border:1px solid #e2e8f0; cursor:not-allowed;">स्टॉक खत्म</button>`
                                     : isMeasureUnit(item.unit)
                                         ? (inCart
@@ -4234,6 +4256,8 @@
             if (it) { it.isFavorite = !it.isFavorite; saveData(); showToast(it.isFavorite ? `${it.name} पिन किया गया ⭐` : `${it.name} पिन हटाया गया`); }
             return;
         }
+        const varPickBtn = e.target.closest("[data-pick-variant]");
+        if (varPickBtn) { openVariantPicker(Number(varPickBtn.dataset.pickVariant)); return; }
         const addBtn = e.target.closest("[data-sell-add]");
         const decBtn = e.target.closest("[data-sell-dec]");
         const remBtn = e.target.closest("[data-sell-remove]");
@@ -4257,6 +4281,106 @@
     // Items View Events
     document.getElementById("itemsSearchInput").addEventListener("input", renderItemsView);
     document.getElementById("btnLowStockFilter").addEventListener("click", () => { lowStockOnly = !lowStockOnly; renderItemsView(); });
+    let pendingVariantItemIdx = null;
+    function renderVariantRowsInForm(list) {
+        const wrap = document.getElementById("variantRowsWrap");
+        if (!wrap) return;
+        wrap.innerHTML = "";
+        (list || []).forEach(v => appendVariantRow(v));
+    }
+    function appendVariantRow(v = {}) {
+        const wrap = document.getElementById("variantRowsWrap");
+        if (!wrap) return;
+        const row = document.createElement("div");
+        row.className = "variant-form-row";
+        row.style.cssText = "display:grid; grid-template-columns:1.3fr 0.9fr 0.9fr 0.8fr auto; gap:5px; align-items:center;";
+        row.innerHTML = `
+            <input type="text" class="vf-label" placeholder="नाम (₹5 वाला)" value="${escapeHtml(v.label || '')}" style="padding:6px 7px; font-size:11.5px;">
+            <input type="number" class="vf-price" min="0.5" step="0.5" placeholder="रेट ₹" value="${v.price > 0 ? v.price : ''}" style="padding:6px 7px; font-size:11.5px;">
+            <input type="number" class="vf-cost" min="0" step="0.5" placeholder="खरीद ₹" value="${v.costPrice > 0 ? v.costPrice : ''}" style="padding:6px 7px; font-size:11.5px;">
+            <input type="number" class="vf-stock" min="0" step="1" placeholder="स्टॉक" value="${v.stock !== undefined ? v.stock : 10}" style="padding:6px 7px; font-size:11.5px;">
+            <button type="button" class="danger vf-del" style="padding:5px 8px; font-size:11px;">×</button>
+        `;
+        row.querySelector(".vf-del").addEventListener("click", () => row.remove());
+        wrap.appendChild(row);
+    }
+    function readVariantRowsFromForm() {
+        const rows = Array.from(document.querySelectorAll("#variantRowsWrap .variant-form-row"));
+        return rows.map(r => ({
+            label: (r.querySelector(".vf-label").value || "").trim(),
+            price: parseFloat(r.querySelector(".vf-price").value) || 0,
+            costPrice: Math.max(0, parseFloat(r.querySelector(".vf-cost").value) || 0),
+            stock: Math.max(0, parseFloat(r.querySelector(".vf-stock").value) || 0)
+        })).filter(v => v.label && v.price > 0);
+    }
+    document.getElementById("btnAddVariantRow").addEventListener("click", () => appendVariantRow({}));
+
+    function openVariantPicker(idx) {
+        const item = inventory[idx];
+        if (!item || !Array.isArray(item.variants) || item.variants.length === 0) return;
+        pendingVariantItemIdx = idx;
+        document.getElementById("variantPickerTitle").textContent = `📦 ${item.name} — प्रकार चुनें`;
+        renderVariantPickerList();
+        document.getElementById("variantPickerModal").classList.add("open");
+    }
+    function renderVariantPickerList() {
+        const item = inventory[pendingVariantItemIdx];
+        const box = document.getElementById("variantPickerList");
+        if (!item || !box) return;
+        box.innerHTML = item.variants.map((v, vIdx) => {
+            const cName = `${item.name} (${v.label})`;
+            const inC = cart.find(c => c.name === cName);
+            const st = Number(v.stock) || 0;
+            return `<div class="list-row" style="padding:8px 10px; border:1px solid var(--border); border-radius:10px;">
+                <div>
+                    <div style="font-weight:800; font-size:13.5px;">${escapeHtml(v.label)}</div>
+                    <div style="font-size:12px; color:var(--muted);">₹${Number(v.price).toFixed(0)} • स्टॉक: ${st}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    ${st <= 0 && !inC
+                        ? `<span class="cancelled-badge">स्टॉक खत्म</span>`
+                        : inC
+                            ? `<div class="stepper" style="min-width:95px;">
+                                 <button type="button" data-vp-dec="${vIdx}">−</button>
+                                 <span style="font-size:13px; font-weight:800;">${inC.quantity}</span>
+                                 <button type="button" data-vp-add="${vIdx}">+</button>
+                               </div>`
+                            : `<button type="button" data-vp-add="${vIdx}" style="padding:6px 12px; font-size:12px;">+ जोड़ें</button>`}
+                </div>
+            </div>`;
+        }).join('');
+    }
+    document.getElementById("variantPickerList").addEventListener("click", e => {
+        const item = inventory[pendingVariantItemIdx];
+        if (!item || !Array.isArray(item.variants)) return;
+        const addBtn = e.target.closest("[data-vp-add]");
+        const decBtn = e.target.closest("[data-vp-dec]");
+        if (addBtn) {
+            const v = item.variants[Number(addBtn.dataset.vpAdd)];
+            if (!v) return;
+            const cName = `${item.name} (${v.label})`;
+            const ex = cart.find(c => c.name === cName);
+            const maxAv = (Number(v.stock) || 0) - (ex ? ex.quantity : 0);
+            if (maxAv < 1) { showToast("स्टॉक सीमा समाप्त!"); return; }
+            if (ex) { ex.quantity += 1; ex.price = v.price; ex.costPrice = v.costPrice || 0; }
+            else cart.push({ name: cName, baseName: item.name, variantLabel: v.label, price: v.price, costPrice: v.costPrice || 0, unit: item.unit || 'pcs', quantity: 1, gst: item.gst || 0 });
+            playPosBeep('add');
+            saveData();
+            renderVariantPickerList();
+        } else if (decBtn) {
+            const v = item.variants[Number(decBtn.dataset.vpDec)];
+            if (!v) return;
+            const cName = `${item.name} (${v.label})`;
+            const ci = cart.findIndex(c => c.name === cName);
+            if (ci !== -1) {
+                cart[ci].quantity -= 1;
+                if (cart[ci].quantity <= 0) cart.splice(ci, 1);
+                saveData();
+                renderVariantPickerList();
+            }
+        }
+    });
+
     document.getElementById("btnOpenAddItem").addEventListener("click", () => {
         document.getElementById("prodModalTitle").textContent = "+ नया सामान जोड़ें";
         document.getElementById("editIdx").value = "-1";
@@ -4273,6 +4397,7 @@
         document.getElementById("prodGst").value = String(defaultGstRate); document.getElementById("prodHideOnline").checked = false; document.getElementById("prodBadge").value = ""; document.getElementById("prodDesc").value = ""; document.getElementById("prodWholesaleMin").value = ""; document.getElementById("prodWholesalePrice").value = "";
         setProdImagePreview("");
         document.getElementById("prodImageUrl").value = "";
+        renderVariantRowsInForm([]);
         document.getElementById("addStockWrap").style.display = "none";
         document.getElementById("barcodeWrap").style.display = "block";
         document.getElementById("barcodeEditWrap").style.display = "none";
@@ -4312,6 +4437,7 @@
                 document.getElementById("prodGst").value = String(it.gst || 0);
                 setProdImagePreview(it.image || "");
                 document.getElementById("prodImageUrl").value = (it.image && it.image.startsWith("http")) ? it.image : "";
+                renderVariantRowsInForm(it.variants || []);
                 document.getElementById("addStockWrap").style.display = "block";
                 document.getElementById("barcodeWrap").style.display = "none";
                 document.getElementById("barcodeEditWrap").style.display = "block";
@@ -4367,15 +4493,21 @@
         const name = document.getElementById("prodName").value.trim();
         const category = document.getElementById("prodCategory").value;
         const unit = document.getElementById("prodUnit").value;
-        const price = parseFloat(document.getElementById("prodPrice").value);
-        const costPrice = Math.max(0, parseFloat(document.getElementById("prodCost").value) || 0);
+        const variants = readVariantRowsFromForm();
+        let price = parseFloat(document.getElementById("prodPrice").value);
+        let costPrice = Math.max(0, parseFloat(document.getElementById("prodCost").value) || 0);
         const mrp = Math.max(0, parseFloat(document.getElementById("prodMrp").value) || 0);
         const expiry = document.getElementById("prodExpiry").value || "";
-        const baseStock = parseFloat(document.getElementById("prodStock").value) || 0;
+        let baseStock = parseFloat(document.getElementById("prodStock").value) || 0;
         const addStock = idx >= 0 ? (parseFloat(document.getElementById("prodAddStock").value) || 0) : 0;
         const barcode = (idx >= 0 ? document.getElementById("prodBarcodeEdit").value : document.getElementById("prodBarcode").value).trim();
         const gst = parseInt(document.getElementById("prodGst").value, 10) || 0;
 
+        if (variants.length > 0) {
+            price = Math.min(...variants.map(v => v.price));
+            if (!costPrice && variants[0].costPrice > 0) costPrice = variants[0].costPrice;
+            baseStock = variants.reduce((s, v) => s + (Number(v.stock) || 0), 0);
+        }
         if (!name || isNaN(price) || price <= 0) { showToast("सही नाम और बेचने का रेट भरें"); return; }
         const dupName = inventory.find((x, i) => i !== idx && x.name.toLowerCase() === name.toLowerCase());
         if (dupName) { showToast(`"${dupName.name}" पहले से मौजूद है!`); return; }
@@ -4384,14 +4516,14 @@
             if (dupBc) { showToast(`यह बारकोड "${dupBc.name}" से जुड़ा है!`); return; }
         }
 
-        const newStock = Math.max(0, Math.round((baseStock + addStock) * 1000) / 1000);
+        const newStock = variants.length > 0 ? Math.max(0, Math.round(baseStock * 1000) / 1000) : Math.max(0, Math.round((baseStock + addStock) * 1000) / 1000);
         const image = document.getElementById("prodImageData").value.trim();
         const hideOnline = document.getElementById("prodHideOnline").checked;
         const badgeTag = document.getElementById("prodBadge").value;
         const description = document.getElementById("prodDesc").value.trim();
         const wholesaleMin = Math.max(0, parseInt(document.getElementById("prodWholesaleMin").value, 10) || 0);
         const wholesalePrice = Math.max(0, parseFloat(document.getElementById("prodWholesalePrice").value) || 0);
-        const obj = { name, category, unit, price, costPrice, mrp, expiry, stock: newStock, barcode, gst, image, hideOnline, badgeTag, description, wholesaleMin, wholesalePrice };
+        const obj = { name, category, unit, price, costPrice, mrp, expiry, stock: newStock, barcode, gst, image, hideOnline, badgeTag, description, wholesaleMin, wholesalePrice, variants };
 
         if (idx >= 0) {
             const oldItem = inventory[idx];
@@ -5109,12 +5241,22 @@
         }
         playPosBeep('bill');
 
-        // Deduct stock
+        // Deduct stock (supports variants and single items)
         cart.forEach(cItem => {
-            const inv = inventory.find(i => i.name === cItem.name);
-            if (inv) {
-                inv.stock = Math.max(0, Math.round((inv.stock - cItem.quantity) * 1000) / 1000);
-                logStockMove(inv.name, -cItem.quantity, 'बिक्री बिल');
+            if (cItem.baseName && cItem.variantLabel) {
+                const inv = inventory.find(i => i.name === cItem.baseName);
+                if (inv && Array.isArray(inv.variants)) {
+                    const v = inv.variants.find(x => x.label === cItem.variantLabel);
+                    if (v) v.stock = Math.max(0, Math.round(((Number(v.stock) || 0) - cItem.quantity) * 1000) / 1000);
+                    inv.stock = Math.max(0, Math.round(inv.variants.reduce((s, x) => s + (Number(x.stock) || 0), 0) * 1000) / 1000);
+                    logStockMove(cItem.name, -cItem.quantity, 'बिक्री बिल');
+                }
+            } else {
+                const inv = inventory.find(i => i.name === cItem.name);
+                if (inv) {
+                    inv.stock = Math.max(0, Math.round((inv.stock - cItem.quantity) * 1000) / 1000);
+                    logStockMove(inv.name, -cItem.quantity, 'बिक्री बिल');
+                }
             }
         });
 
