@@ -380,6 +380,7 @@
         </div>
         <div class="header-actions">
             <button id="btnOpenOrders" type="button" class="pill warn" style="display:none;" title="ग्राहक के ऑनलाइन ऑर्डर">🛍️ <span id="ordersCountBadge">0</span> ऑर्डर</button>
+            <button id="btnStopOrderAlarm" type="button" class="pill danger" style="display:none; cursor:pointer; background:#dc2626; color:#fff; border:none; animation: pulseWarn 1s infinite;" title="नए ऑर्डर की बेल बंद करें">🔕 बेल रोकें</button>
             <button id="btnOpenHeld" type="button" class="pill warn" style="display:none;">⏸️ <span id="heldCountBadge">0</span> Hold</button>
             <button id="btnOpenCalc" type="button" class="pill offline" style="cursor:pointer;" title="मिनी कैलकुलेटर">🧮</button>
             <button id="btnRoleToggle" type="button" class="pill offline" style="cursor:pointer;" title="Owner / Staff मोड बदलें">🛡️ Owner</button>
@@ -571,6 +572,14 @@
             <button id="btnAddSupplier" type="button" class="outline" style="width:100%; margin-bottom:8px;">+ सप्लायर बिल जोड़ें</button>
             <div id="supplierList" style="max-height:180px; overflow-y:auto;"></div>
         </div>
+        <div id="todayUdharRecoveryCard" class="card" style="padding:0; border-color:#fcd34d; background:#fffbeb;">
+            <div style="padding:11px 14px; border-bottom:1px solid #fde68a; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-weight:800; font-size:14px; color:#92400e;">📅 आज की उधार रिकवरी लिस्ट (Due Today / Overdue)</span>
+                <span id="todayUdharRecoveryCount" class="pill warn" style="font-size:11px;">0 ग्राहक</span>
+            </div>
+            <div id="todayUdharRecoveryList" style="background:#fff; border-radius:0 0 14px 14px;"></div>
+        </div>
+
         <div class="card" style="padding:0;">
             <div style="padding:12px 14px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                 <span style="font-weight:800; font-size:14px;">ग्राहकों की उधार लिस्ट <small style="font-weight:500; color:var(--muted);">(टैप करके चुनें)</small></span>
@@ -677,6 +686,13 @@
                     <div id="topCustomersList" style="font-size:12px; color:#334155; line-height:1.5;"></div>
                 </div>
             </div>
+        </div>
+        <div class="card" id="topProfitItemsCard">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+                <h3 style="font-size:14.5px;">💰 टॉप 10 सबसे ज़्यादा मुनाफे वाले आइटम</h3>
+                <span style="font-size:11px; color:var(--muted);">चुनी हुई अवधि के अनुसार</span>
+            </div>
+            <div id="topProfitItemsList" style="font-size:12.5px; color:#334155;"></div>
         </div>
         <div class="card">
             <h3 style="font-size:14.5px; margin-bottom:8px;">⏳ डेड स्टॉक (पिछले 30 दिन में 0 बिक्री)</h3>
@@ -1674,6 +1690,10 @@
             <label class="field-lbl" for="manualUdharAmt">बकाया राशि (₹) *</label>
             <input type="number" id="manualUdharAmt" min="1" step="0.5" placeholder="250">
         </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="manualUdharDueDate">उधार वापस करने की तारीख (Due Date)</label>
+            <input type="date" id="manualUdharDueDate">
+        </div>
         <button id="btnSaveManualUdhar" type="button" style="width:100%; padding:12px;">उधार खाते में जोड़ें ✓</button>
     </div>
 </div>
@@ -1731,7 +1751,10 @@
     <div class="modal-content" style="max-width:540px;">
         <div class="modal-head">
             <h3>🛍️ ग्राहक के ऑनलाइन ऑर्डर</h3>
-            <button type="button" class="outline" data-close="ordersModal" style="padding:5px 10px;">✕</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <button id="btnMuteOrdersModal" type="button" style="display:none; background:#dc2626; color:#fff; padding:5px 10px; font-size:11.5px;">🔕 बेल रोकें</button>
+                <button type="button" class="outline" data-close="ordersModal" style="padding:5px 10px;">✕</button>
+            </div>
         </div>
         <div id="orderStatusTabs" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px;">
             <button type="button" data-ord-tab="pending" class="blue" style="padding:5px 9px; font-size:11.5px;">🕒 नए (<span id="ordCntPending">0</span>)</button>
@@ -2111,7 +2134,47 @@
         else customers.unshift({ name, phone: clean });
     }
 
-        function playOrderAlertSound() {
+    let orderAlarmTimer = null;
+    const orderAlarmMutedForIds = new Set();
+
+    function updateOrderAlarmButtons(isRinging) {
+        const topBtn = document.getElementById("btnStopOrderAlarm");
+        const modalBtn = document.getElementById("btnMuteOrdersModal");
+        if (topBtn) topBtn.style.display = isRinging ? "inline-flex" : "none";
+        if (modalBtn) modalBtn.style.display = isRinging ? "inline-flex" : "none";
+    }
+
+    function stopContinuousOrderAlarm(acknowledgeCurrent = true) {
+        if (orderAlarmTimer) {
+            clearInterval(orderAlarmTimer);
+            orderAlarmTimer = null;
+        }
+        if (acknowledgeCurrent) {
+            onlineOrders.forEach(o => {
+                if (o && o.id && o.status === 'pending') orderAlarmMutedForIds.add(o.id);
+            });
+        }
+        updateOrderAlarmButtons(false);
+    }
+
+    function startContinuousOrderAlarm() {
+        if (!orderSoundEnabled) { stopContinuousOrderAlarm(false); return; }
+        const hasUnmutedPending = onlineOrders.some(o => o && o.status === 'pending' && (!o.id || !orderAlarmMutedForIds.has(o.id)));
+        if (!hasUnmutedPending) { stopContinuousOrderAlarm(false); return; }
+        playOrderAlertSound();
+        updateOrderAlarmButtons(true);
+        if (orderAlarmTimer) return;
+        orderAlarmTimer = setInterval(() => {
+            const stillPending = onlineOrders.some(o => o && o.status === 'pending' && (!o.id || !orderAlarmMutedForIds.has(o.id)));
+            if (!orderSoundEnabled || !stillPending) {
+                stopContinuousOrderAlarm(false);
+                return;
+            }
+            playOrderAlertSound();
+        }, 4500);
+    }
+
+    function playOrderAlertSound() {
         if (!orderSoundEnabled) return;
         try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -2143,7 +2206,7 @@
         if (shopLogo) {
             av.innerHTML = `<img src="${escapeHtml(shopLogo)}" alt="" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
         } else {
-            av.textContent = initials;
+            av.innerHTML = `<img src="./icon-192.png" alt="${escapeHtml(initials)}" onerror="this.parentNode.textContent=this.alt" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
         }
         document.getElementById("mainTitle").textContent = shopName + " Billing";
         document.title = shopName;
@@ -2449,10 +2512,12 @@
                     updateCloudBadge("☁️ जुड़ा", true);
                     const prevIds = knownOrderIds;
                     const newIds = new Set(list.map(o => o.id));
+                    knownOrderIds = newIds;
+                    onlineOrders = list;
                     if (prevIds !== null) {
                         const hasNewPending = list.some(o => o.status === 'pending' && !prevIds.has(o.id));
                         if (hasNewPending) {
-                            playOrderAlertSound();
+                            startContinuousOrderAlarm();
                             showToast("🔔 नया ऑनलाइन ऑर्डर आया है!");
                             const newest = list.find(o => o.status === 'pending' && !prevIds.has(o.id));
                             if (newest && 'Notification' in window && Notification.permission === 'granted') {
@@ -2462,10 +2527,10 @@
                                     });
                                 } catch (e) {}
                             }
+                        } else if (!list.some(o => o.status === 'pending' && (!o.id || !orderAlarmMutedForIds.has(o.id)))) {
+                            stopContinuousOrderAlarm(false);
                         }
                     }
-                    knownOrderIds = newIds;
-                    onlineOrders = list;
                     saveLocalOnly();
                     updateFloatingCart();
                 }, err => {
@@ -2932,6 +2997,42 @@
                 select.appendChild(opt);
             }
         }
+        const todayIso = new Date().toLocaleDateString('en-CA');
+        const recoveryRows = [];
+        for (const key in udharBook) {
+            const entry = udharBook[key];
+            const due = parseFloat(entry && entry.due) || 0;
+            if (due > 0 && entry.dueDate && entry.dueDate <= todayIso) {
+                recoveryRows.push({ key, entry, due });
+            }
+        }
+        recoveryRows.sort((a, b) => a.entry.dueDate.localeCompare(b.entry.dueDate) || (b.due - a.due));
+        const recListEl = document.getElementById("todayUdharRecoveryList");
+        const recCntEl = document.getElementById("todayUdharRecoveryCount");
+        if (recCntEl) recCntEl.textContent = `${recoveryRows.length} ग्राहक`;
+        if (recListEl) {
+            if (recoveryRows.length === 0) {
+                recListEl.innerHTML = '<div style="padding:12px 14px; font-size:12.5px; color:var(--muted);">आज या पिछली ड्यू डेट वाला कोई उधार बकाया नहीं है ✓</div>';
+            } else {
+                recListEl.innerHTML = recoveryRows.map(({ key, entry, due }) => {
+                    const isOverdue = entry.dueDate < todayIso;
+                    const badge = isOverdue
+                        ? `<span class="cancelled-badge">⏰ देय ${escapeHtml(entry.dueDate)}</span>`
+                        : `<span class="pill warn" style="font-size:10px; padding:1px 6px;">📅 आज देय</span>`;
+                    return `<div class="list-row">
+                        <div data-pick-udhar="${escapeHtml(key)}" style="cursor:pointer; flex:1;">
+                            <div style="font-weight:800; font-size:13.5px;">${escapeHtml(entry.name)} ${badge}</div>
+                            <div style="font-size:11.5px; color:var(--muted);">${entry.phone ? '📞 ' + escapeHtml(entry.phone) : 'नंबर नहीं'} • वसूली के लिए टैप करें</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <b style="color:#dc2626; font-size:14px;">₹${due.toFixed(2)}</b>
+                            <button type="button" class="outline" data-udhar-ledger="${escapeHtml(key)}" style="padding:4px 8px; font-size:11px;">📖 खाता</button>
+                            ${entry.phone ? `<button type="button" data-remind-key="${escapeHtml(key)}" style="background:#25D366; padding:5px 9px; font-size:11.5px;">💬 रिमाइंडर</button>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+        }
         document.getElementById("udharTotalDue").textContent = "₹" + totalDue.toFixed(2);
         document.getElementById("udharCustCount").textContent = String(count);
         renderApprovedUdharList();
@@ -3221,6 +3322,35 @@
         if (tiBox) tiBox.innerHTML = topItemsArr.length ? topItemsArr.map(([n, d], i) => `<div>${i + 1}. <b>${escapeHtml(n)}</b> — ₹${d.rev.toFixed(0)}</div>`).join('') : '<span style="color:var(--muted);">अभी कोई डेटा नहीं</span>';
         const tcBox = document.getElementById("topCustomersList");
         if (tcBox) tcBox.innerHTML = topCustArr.length ? topCustArr.map(([n, t], i) => `<div>${i + 1}. <b>${escapeHtml(n)}</b> — ₹${t.toFixed(0)}</div>`).join('') : '<span style="color:var(--muted);">अभी कोई डेटा नहीं</span>';
+        const profitStats = {};
+        billHistory.filter(b => !b.cancelled && dateMatch(b.isoDate)).forEach(b => {
+            (b.items || []).forEach(it => {
+                const qty = Number(it.quantity) || 0;
+                const rev = (Number(it.price) || 0) * qty;
+                const invMatch = inventory.find(x => x.name === it.name);
+                const unitCost = Number(it.costPrice) || Number(invMatch && invMatch.costPrice) || 0;
+                if (unitCost <= 0 || qty <= 0) return;
+                const itemProfit = rev - (unitCost * qty);
+                if (!profitStats[it.name]) profitStats[it.name] = { qty: 0, rev: 0, profit: 0 };
+                profitStats[it.name].qty += qty;
+                profitStats[it.name].rev += rev;
+                profitStats[it.name].profit += itemProfit;
+            });
+        });
+        const topProfitArr = Object.entries(profitStats).sort((a, b) => b[1].profit - a[1].profit).slice(0, 10);
+        const tpBox = document.getElementById("topProfitItemsList");
+        if (tpBox) {
+            tpBox.innerHTML = topProfitArr.length
+                ? topProfitArr.map(([n, d], i) => {
+                    const margin = d.rev > 0 ? Math.round((d.profit / d.rev) * 100) : 0;
+                    const pColor = d.profit >= 0 ? '#047857' : '#dc2626';
+                    return `<div class="list-row" style="padding:6px 4px;">
+                        <div><b>${i + 1}. ${escapeHtml(n)}</b> <small style="color:var(--muted);">(${Math.round(d.qty * 100) / 100} बिका • बिक्री ₹${d.rev.toFixed(0)})</small></div>
+                        <div style="text-align:right;"><b style="color:${pColor};">${d.profit >= 0 ? '+' : '-'}₹${Math.abs(d.profit).toFixed(0)}</b> <small style="color:var(--muted);">(${margin}%)</small></div>
+                    </div>`;
+                }).join('')
+                : '<div style="color:var(--muted); padding:6px 0;">इस अवधि में खरीद मूल्य (Cost Price) वाले आइटम की बिक्री नहीं है।</div>';
+        }
         const expListEl = document.getElementById("expenseList");
         if (expListEl) {
             expListEl.innerHTML = filteredExp.length === 0 ? '<div style="font-size:12px; color:var(--muted); padding:4px 0;">इस अवधि में कोई खर्च दर्ज नहीं है।</div>' :
@@ -4552,6 +4682,7 @@
                     </div>
                     ${ord.orderType === 'list' ? `<div style="display:inline-block; font-size:11px; font-weight:800; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; margin-bottom:2px;">📝 राशन पर्ची / लिस्ट ऑर्डर</div>` : ''}
                     <div style="font-size:12px; color:#334155;">${itemsTxt}</div>
+                    ${ord.listPhoto ? `<div style="margin:4px 0;"><img src="${escapeHtml(ord.listPhoto)}" alt="ग्राहक की राशन पर्ची" style="max-width:140px; max-height:140px; border-radius:8px; border:1px solid var(--border); object-fit:cover;"></div>` : ''}
                     ${rateMismatch ? `<div style="font-size:11.5px; color:#dc2626; font-weight:800; background:#fef2f2; border:1px solid #fecaca; padding:3px 7px; border-radius:6px;">⚠️ रेट अंतर चेतावनी: ऑर्डर ₹${ordSub.toFixed(0)} जबकि असली POS रेट ₹${expectedSub.toFixed(0)}</div>` : ""}
                     ${ord.utr ? `<div style="font-size:11.5px; color:#1d4ed8; font-weight:700;">💳 UPI UTR/Ref: #${escapeHtml(ord.utr)} (अपने UPI ऐप में चेक करें)</div>` : ""}
                     ${st === "cancelled" && ord.cancelReason ? `<div style="font-size:11.5px; color:#dc2626; font-weight:700;">❌ कारण: ${escapeHtml(ord.cancelReason)}</div>` : ""}
@@ -4742,7 +4873,9 @@
             if (!mLink.parentNode) document.head.appendChild(mLink);
         }
     } catch (e) {}
-    document.getElementById("btnOpenOrders").addEventListener("click", () => { activeOrderTab = 'pending'; renderOnlineOrdersModal(); document.getElementById("ordersModal").classList.add("open"); });
+    document.getElementById("btnOpenOrders").addEventListener("click", () => { stopContinuousOrderAlarm(true); activeOrderTab = 'pending'; renderOnlineOrdersModal(); document.getElementById("ordersModal").classList.add("open"); });
+    document.getElementById("btnStopOrderAlarm").addEventListener("click", () => { stopContinuousOrderAlarm(true); showToast("🔕 ऑर्डर बेल बंद की गई"); });
+    document.getElementById("btnMuteOrdersModal").addEventListener("click", () => { stopContinuousOrderAlarm(true); showToast("🔕 ऑर्डर बेल बंद की गई"); });
     document.getElementById("orderStatusTabs").addEventListener("click", e => {
         const tb = e.target.closest("[data-ord-tab]");
         if (!tb) return;
@@ -5017,6 +5150,30 @@
     });
 
     // Udhar View Events (Reminder + Tap-to-Select + Manual Udhar)
+    function handleUdharRowAction(e) {
+        const btn = e.target.closest("[data-remind-key]");
+        if (btn) {
+            const entry = udharBook[btn.dataset.remindKey];
+            if (!entry || !entry.phone) return;
+            const txt = `नमस्ते ${entry.name} जी, *${shopName}* पर आपका *₹${Number(entry.due).toFixed(2)}* उधार बकाया है। कृपया UPI (${upiId || 'दुकान पर'}) द्वारा भुगतान कर दें। धन्यवाद! 🙏`;
+            openWaShareModal("💬 उधार रिमाइंडर भेजें", entry.phone, txt);
+            return true;
+        }
+        const pick = e.target.closest("[data-pick-udhar]");
+        if (pick) {
+            const k = pick.dataset.pickUdhar;
+            if (udharBook[k]) {
+                document.getElementById("udharCustomerSelect").value = k;
+                document.getElementById("paymentReceived").value = Number(udharBook[k].due).toFixed(2);
+                document.getElementById("paymentReceived").focus();
+                showToast(`${udharBook[k].name} चुने गए — राशि जमा करें`);
+            }
+            return true;
+        }
+        return false;
+    }
+    const todayRecListEl = document.getElementById("todayUdharRecoveryList");
+    if (todayRecListEl) todayRecListEl.addEventListener("click", e => { handleUdharRowAction(e); });
     document.getElementById("udharList").addEventListener("click", e => {
         const btn = e.target.closest("[data-remind-key]");
         if (btn) {
@@ -5041,12 +5198,15 @@
         document.getElementById("manualUdharName").value = "";
         document.getElementById("manualUdharPhone").value = "";
         document.getElementById("manualUdharAmt").value = "";
+        const mDueEl = document.getElementById("manualUdharDueDate");
+        if (mDueEl) mDueEl.value = "";
         document.getElementById("addUdharModal").classList.add("open");
     });
     document.getElementById("btnSaveManualUdhar").addEventListener("click", () => {
         const name = document.getElementById("manualUdharName").value.trim();
         const phone = normalizePhone(document.getElementById("manualUdharPhone").value);
         const amt = parseFloat(document.getElementById("manualUdharAmt").value);
+        const dueDate = (document.getElementById("manualUdharDueDate") || {}).value || "";
         if (!name || phone.length < 10 || isNaN(amt) || amt <= 0) {
             showToast("सही नाम, 10 अंकों का नंबर और राशि भरें!");
             return;
@@ -5054,6 +5214,7 @@
         const ex = udharBook[phone] || { name, phone, due: 0 };
         ex.name = name;
         ex.due = Math.round(((parseFloat(ex.due) || 0) + amt) * 100) / 100;
+        if (dueDate) ex.dueDate = dueDate;
         udharBook[phone] = ex;
         saveCustomerDirectory(name, phone);
         document.getElementById("addUdharModal").classList.remove("open");
@@ -6189,6 +6350,8 @@
                 const list = JSON.parse(e.newValue);
                 if (Array.isArray(list)) {
                     onlineOrders = list;
+                    if (list.some(o => o && o.status === 'pending')) startContinuousOrderAlarm();
+                    else stopContinuousOrderAlarm(false);
                     updateFloatingCart();
                     if (document.getElementById("ordersModal").classList.contains("open")) renderOnlineOrdersModal();
                     showToast("🔔 नया ऑनलाइन ऑर्डर आया है!");
