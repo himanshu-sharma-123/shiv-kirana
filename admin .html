@@ -162,6 +162,7 @@
             }
             .floating-cart { display:none !important; }
         }
+        body.simple-mode .adv-tool { display: none !important; }
         body.dark-mode { --surface-sub: #0f172a; background:#0b1220; color:#e2e8f0; }
         body.dark-mode .app-header, body.dark-mode .bottom-nav, body.dark-mode .card,
         body.dark-mode .prod-card, body.dark-mode .dash-tile, body.dark-mode .desktop-cart-dock,
@@ -383,7 +384,7 @@
             <button id="btnStopOrderAlarm" type="button" class="pill danger" style="display:none; cursor:pointer; background:#dc2626; color:#fff; border:none; animation: pulseWarn 1s infinite;" title="नए ऑर्डर की बेल बंद करें">🔕 बेल रोकें</button>
             <button id="btnOpenHeld" type="button" class="pill warn" style="display:none;">⏸️ <span id="heldCountBadge">0</span> Hold</button>
             <button id="btnOpenCalc" type="button" class="pill offline" style="cursor:pointer;" title="मिनी कैलकुलेटर">🧮</button>
-            <button id="btnRoleToggle" type="button" class="pill offline" style="cursor:pointer;" title="Owner / Staff मोड बदलें">🛡️ Owner</button>
+            <button id="btnRoleToggle" type="button" class="pill offline adv-tool" style="cursor:pointer;" title="Owner / Staff मोड बदलें">🛡️ Owner</button>
             <button id="btnDarkMode" type="button" class="pill offline" style="cursor:pointer;" title="डार्क / लाइट मोड">🌙</button>
             <button id="btnLockApp" type="button" class="pill offline" style="cursor:pointer; display:none;" title="ऐप लॉक करें">🔒 लॉक</button>
             <button id="cloudStatusBadge" type="button" class="pill offline" style="cursor:pointer;" title="क्लाउड और सेटिंग्स खोलें">📱 लोकल</button>
@@ -455,6 +456,7 @@
                     </div>
                     <button id="btnSellViewToggle" type="button" class="outline" style="white-space:nowrap; padding:8px 10px; font-size:12px;" title="ग्रिड / लिस्ट बदलें">☰ लिस्ट</button>
                     <button id="btnOpenQuickItem" type="button" class="outline" style="white-space:nowrap; padding:8px 10px; font-size:12px;" title="बिना लिस्ट वाला तुरंत आइटम जोड़ें">⚡ क्विक</button>
+                    <button id="btnOpenCallOrder" type="button" class="blue" style="white-space:nowrap; padding:8px 10px; font-size:12px;" title="फोन पर आए ऑर्डर का बिल व QR ग्राहक के ऐप पर भेजें">📞 कॉल बिल</button>
                 </div>
                 <div id="fastMovingStrip" class="fast-strip"></div>
                 <div id="categoryBar" class="cat-bar"></div>
@@ -510,9 +512,9 @@
             </select>
             <button id="btnOutStockFilter" type="button" class="outline" style="font-size:12px; padding:8px 10px;">🚫 0 स्टॉक (<span id="outStockCount">0</span>)</button>
             <button id="btnWaLowStockOrder" type="button" class="outline" style="font-size:12px; padding:8px 10px;" title="कम स्टॉक सामान मंडी को भेजें">📋 कम-स्टॉक ऑर्डर</button>
-            <button id="btnOpenStockLog" type="button" class="outline owner-only" style="font-size:12px; padding:8px 10px;">📊 स्टॉक हिस्ट्री</button>
-            <button id="btnOpenBulkPrice" type="button" class="outline owner-only" style="font-size:12px; padding:8px 10px;">💰 बल्क रेट</button>
-            <button id="btnOpenWastageModal" type="button" class="outline owner-only" style="font-size:12px; padding:8px 10px;">🗑️ नुकसान/एक्सपायरी</button>
+            <button id="btnOpenStockLog" type="button" class="outline owner-only adv-tool" style="font-size:12px; padding:8px 10px;">📊 स्टॉक हिस्ट्री</button>
+            <button id="btnOpenBulkPrice" type="button" class="outline owner-only adv-tool" style="font-size:12px; padding:8px 10px;">💰 बल्क रेट</button>
+            <button id="btnOpenWastageModal" type="button" class="outline owner-only adv-tool" style="font-size:12px; padding:8px 10px;">🗑️ नुकसान/एक्सपायरी</button>
         </div>
         <div id="inventoryList" class="card" style="padding:0;"></div>
     </section>
@@ -616,8 +618,8 @@
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button id="btnExportCsv" type="button" class="outline owner-only" style="padding:7px 10px; font-size:12px;">📊 Excel/CSV</button>
-                    <button id="btnOpenZReport" type="button" class="outline owner-only" style="padding:7px 10px; font-size:12px;">🧾 Z-रिपोर्ट</button>
-                    <button id="btnOpenCashCounter" type="button" class="outline" style="padding:7px 10px; font-size:12px;">💵 नोट गिनती</button>
+                    <button id="btnOpenZReport" type="button" class="outline owner-only adv-tool" style="padding:7px 10px; font-size:12px;">🧾 Z-रिपोर्ट</button>
+                    <button id="btnOpenCashCounter" type="button" class="outline adv-tool" style="padding:7px 10px; font-size:12px;">💵 नोट गिनती</button>
                     <button id="btnWaReportSummary" type="button" style="background:#25D366; padding:7px 11px; font-size:12px;">💬 रिपोर्ट WhatsApp</button>
                 </div>
             </div>
@@ -660,8 +662,8 @@
             </div>
             <canvas id="salesProfitChart" height="165" style="width:100%; display:block;"></canvas>
             <div id="paymentModeBreakdown" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);"></div>
-            <div id="gstTaxReportBox" style="margin-top:8px; padding:8px 10px; background:var(--surface-sub); border:1px solid var(--border); border-radius:10px; font-size:12px; color:#334155;"></div>
-            <div id="gstSlabTableWrap" style="margin-top:6px;"></div>
+            <div id="gstTaxReportBox" class="adv-tool" style="margin-top:8px; padding:8px 10px; background:var(--surface-sub); border:1px solid var(--border); border-radius:10px; font-size:12px; color:#334155;"></div>
+            <div id="gstSlabTableWrap" class="adv-tool" style="margin-top:6px;"></div>
         </div>
 
         <div class="card">
@@ -694,11 +696,11 @@
             </div>
             <div id="topProfitItemsList" style="font-size:12.5px; color:#334155;"></div>
         </div>
-        <div class="card">
+        <div class="card adv-tool">
             <h3 style="font-size:14.5px; margin-bottom:8px;">⏳ डेड स्टॉक (पिछले 30 दिन में 0 बिक्री)</h3>
             <div id="deadStockList" style="font-size:12px; color:#334155; max-height:160px; overflow-y:auto;"></div>
         </div>
-        <div class="card owner-only">
+        <div class="card owner-only adv-tool">
             <h3 style="font-size:14.5px; margin-bottom:8px;">📜 ऑडिट लॉग (गतिविधि रिकॉर्ड)</h3>
             <div id="auditLogList" style="font-size:11.5px; color:var(--muted); max-height:160px; overflow-y:auto;"></div>
         </div>
@@ -910,6 +912,7 @@
                         <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="showFlashDealsToggle" style="width:15px; height:15px;" checked> 🔥 महा-डील</label>
                         <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="showBudgetShelfToggle" style="width:15px; height:15px;" checked> 💰 ₹99 बजट</label>
                         <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="orderSoundToggle" style="width:15px; height:15px;" checked> 🔔 ऑर्डर साउंड</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="simpleModeToggle" style="width:15px; height:15px;"> ✨ सिंपल मोड (कम बटन)</label>
                     </div>
                 </div>
                 <div style="background:var(--surface-sub); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
@@ -925,6 +928,7 @@
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
                         <input type="url" id="storeUrlInput" placeholder="https://your-store-link.web.app" style="flex:1; min-width:180px;">
                         <button id="btnGenStoreQr" type="button" class="blue" style="white-space:nowrap; padding:8px 12px;">QR पोस्टर बनाएं</button>
+                        <button id="btnShareWaOfferList" type="button" style="background:#25D366; white-space:nowrap; padding:8px 12px;">📢 आज के ऑफर/रेट WhatsApp</button>
                     </div>
                     <div id="storeQrPosterWrap" style="display:none; text-align:center; padding:8px; background:#fff; border:1px dashed var(--border); border-radius:10px;">
                         <canvas id="storeQrCanvas" style="max-width:220px; width:100%; border-radius:8px; border:1px solid var(--border);"></canvas>
@@ -1793,6 +1797,52 @@
     </div>
 </div>
 
+<!-- MODAL: CALL ORDER (CUSTOMER SEARCH + AUTO QR BILL TO APP) -->
+<div id="callOrderModal" class="modal">
+    <div class="modal-content" style="max-width:480px;">
+        <div class="modal-head">
+            <h3>📞 कॉल ऑर्डर बिल (ग्राहक के ऐप पर भेजें)</h3>
+            <button type="button" class="outline" data-close="callOrderModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">ग्राहक को नाम या मोबाइल नंबर से खोजें — बिल भेजते ही ग्राहक के कस्टमर ऐप में सटीक ₹ का UPI QR कोड दिख जाएगा।</p>
+        <div class="mb-10">
+            <label class="field-lbl" for="callCustSearchInput">🔍 ग्राहक खोजें (नाम या 10 अंकों का नंबर)</label>
+            <input type="search" id="callCustSearchInput" placeholder="नाम या मोबाइल नंबर लिखें...">
+            <div id="callCustMatches" style="display:none; max-height:140px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-top:6px; background:var(--card);"></div>
+        </div>
+        <div class="grid-2 mb-10">
+            <div>
+                <label class="field-lbl" for="callCustName">ग्राहक का नाम *</label>
+                <input type="text" id="callCustName" placeholder="जैसे: रमेश शर्मा">
+            </div>
+            <div>
+                <label class="field-lbl" for="callCustPhone">मोबाइल नंबर *</label>
+                <input type="tel" id="callCustPhone" maxlength="10" placeholder="10 अंकों का नंबर">
+            </div>
+        </div>
+        <div class="mb-10">
+            <label class="field-lbl" for="callCustAddr">पता (Optional)</label>
+            <input type="text" id="callCustAddr" placeholder="गली / मोहल्ला...">
+        </div>
+        <div id="callCartSummary" style="display:none; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:8px 10px; font-size:12px; color:#065f46; margin-bottom:10px;"></div>
+        <div class="grid-2 mb-10">
+            <div>
+                <label class="field-lbl" for="callOrderTotal">कुल बिल राशि (₹) *</label>
+                <input type="number" id="callOrderTotal" min="1" step="1" placeholder="उदा. 240">
+            </div>
+            <div>
+                <label class="field-lbl" for="callOrderNote">सामान विवरण / नोट</label>
+                <input type="text" id="callOrderNote" placeholder="जैसे: 2kg चीनी, 1L तेल">
+            </div>
+        </div>
+        <button id="btnSendCallOrder" type="button" style="width:100%; padding:11px; font-size:14px;">📲 ग्राहक के ऐप पर बिल व QR भेजें ✓</button>
+        <div id="pendingCallOrdersWrap" style="margin-top:12px; border-top:1px dashed var(--border); padding-top:10px;">
+            <div style="font-size:12px; font-weight:800; color:var(--brand-dark); margin-bottom:6px;">⏳ पेमेंट के लिए भेजे गए कॉल बिल</div>
+            <div id="pendingCallOrdersList" style="max-height:140px; overflow-y:auto;"></div>
+        </div>
+    </div>
+</div>
+
 <!-- MODAL: ADMIN CANCEL ONLINE ORDER REASON -->
 <div id="adminCancelOrderModal" class="modal">
     <div class="modal-content" style="max-width:380px;">
@@ -1977,6 +2027,8 @@
     let heldBills = safeJson('pos_held_bills', []);
     let udharBook = safeJson('pos_udhar_v2', {});
     let approvedUdharPhones = safeJson('pos_approved_udhar_phones', {});
+    let callOrders = safeJson('pos_call_orders', []);
+    if (!Array.isArray(callOrders)) callOrders = [];
     if (!approvedUdharPhones || typeof approvedUdharPhones !== 'object' || Array.isArray(approvedUdharPhones)) approvedUdharPhones = {};
     let customers = safeJson('pos_customers', []); // [{ name, phone }]
     let salesLog = safeJson('pos_sales', []);
@@ -2258,7 +2310,7 @@
 
     function buildFullPayload() {
         return {
-            inventory, udharBook, approvedUdharPhones, customers, salesLog, expenses, customCategories,
+            inventory, udharBook, approvedUdharPhones, callOrders, customers, salesLog, expenses, customCategories,
             deliveryFee, freeDeliveryMin, couponCode, couponDiscount, couponsList, hideCouponsPublic,
             promoTitle, promoSub, promoImg, promoBgColor, promoTitle2, promoSub2, promoTitle3, promoSub3, returnPolicyText, storePublicUrl, announcementText,
             shopTagline, shopAddress, shopHours, storeOpen, minOrderAmount, deliveryTimeText,
@@ -2344,6 +2396,7 @@
         safeSet('pos_couponDisc', String(couponDiscount));
         safeSet('pos_coupons_list', JSON.stringify(couponsList));
         safeSet('pos_approved_udhar_phones', JSON.stringify(approvedUdharPhones));
+        safeSet('pos_call_orders', JSON.stringify(callOrders));
         safeSet('pos_hideCouponsPublic', String(hideCouponsPublic));
         safeSet('pos_promoTitle', promoTitle);
         safeSet('pos_promoSub', promoSub);
@@ -2430,6 +2483,24 @@
                     }
                     if (Object.keys(sUdhar).length > 0) pubPayload.approvedUdharHashes = sUdhar;
                 }
+                const pCallMap = {};
+                (callOrders || []).forEach(co => {
+                    const ph = normalizePhone(co.customerPhone);
+                    const kh = publicTokenHash('call', ph);
+                    if (kh && co.status !== 'paid') {
+                        pCallMap[kh] = {
+                            callId: co.callId,
+                            customerName: co.customerName || '',
+                            total: Number(co.total) || 0,
+                            itemsSummary: co.itemsSummary || co.note || '',
+                            items: Array.isArray(co.items) ? co.items : [],
+                            note: co.note || '',
+                            createdAtMs: co.createdAtMs || Date.now(),
+                            dateTime: co.dateTime || ''
+                        };
+                    }
+                });
+                if (Object.keys(pCallMap).length > 0) pubPayload.pendingCallOrders = pCallMap;
                 await window._firebaseBridge.savePublicCatalog(shopCloudId, pubPayload);
             }
             const tStr = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
@@ -2446,6 +2517,7 @@
         inventory = Array.isArray(d.inventory) ? d.inventory : inventory;
         udharBook = d.udharBook || udharBook;
         if (d.approvedUdharPhones && typeof d.approvedUdharPhones === 'object') approvedUdharPhones = d.approvedUdharPhones;
+        if (Array.isArray(d.callOrders)) callOrders = d.callOrders;
         customers = Array.isArray(d.customers) ? d.customers : customers;
         salesLog = Array.isArray(d.salesLog) ? d.salesLog : salesLog;
         expenses = Array.isArray(d.expenses) ? d.expenses : expenses;
@@ -2542,6 +2614,12 @@
                     const newIds = new Set(list.map(o => o.id));
                     knownOrderIds = newIds;
                     onlineOrders = list;
+                    const paidCallIds = new Set(list.filter(o => o.callId).map(o => o.callId));
+                    if (paidCallIds.size > 0 && Array.isArray(callOrders) && callOrders.some(c => paidCallIds.has(c.callId))) {
+                        callOrders = callOrders.filter(c => !paidCallIds.has(c.callId));
+                        safeSet('pos_call_orders', JSON.stringify(callOrders));
+                        saveData();
+                    }
                     if (prevIds !== null) {
                         const hasNewPending = list.some(o => o.status === 'pending' && !prevIds.has(o.id));
                         if (hasNewPending) {
@@ -4858,6 +4936,7 @@
                         ${getOrderStatusBadge(ord)}
                     </div>
                     ${ord.orderType === 'list' ? `<div style="display:inline-block; font-size:11px; font-weight:800; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:2px 8px; border-radius:999px; margin-bottom:2px;">📝 राशन पर्ची / लिस्ट ऑर्डर</div>` : ''}
+                    ${ord.orderType === 'call' ? `<div style="display:inline-block; font-size:11px; font-weight:800; background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:2px 8px; border-radius:999px; margin-bottom:2px;">📞 कॉल ऑर्डर बिल</div>` : ''}
                     <div style="font-size:12px; color:#334155;">${itemsTxt}</div>
                     ${ord.listPhoto ? `<div style="margin:4px 0;"><img src="${escapeHtml(ord.listPhoto)}" alt="ग्राहक की राशन पर्ची" style="max-width:140px; max-height:140px; border-radius:8px; border:1px solid var(--border); object-fit:cover;"></div>` : ''}
                     ${rateMismatch ? `<div style="font-size:11.5px; color:#dc2626; font-weight:800; background:#fef2f2; border:1px solid #fecaca; padding:3px 7px; border-radius:6px;">⚠️ रेट अंतर चेतावनी: ऑर्डर ₹${ordSub.toFixed(0)} जबकि असली POS रेट ₹${expectedSub.toFixed(0)}</div>` : ""}
@@ -4881,6 +4960,43 @@
         }).join('');
     }
     
+    const simpleModeChk = document.getElementById("simpleModeToggle");
+    if (safeGet('pos_simpleMode', 'false') === 'true') {
+        document.body.classList.add('simple-mode');
+        if (simpleModeChk) simpleModeChk.checked = true;
+    }
+    if (simpleModeChk) {
+        simpleModeChk.addEventListener("change", () => {
+            const on = simpleModeChk.checked;
+            document.body.classList.toggle("simple-mode", on);
+            safeSet("pos_simpleMode", String(on));
+            showToast(on ? "सिंपल मोड चालू — सिर्फ ज़रूरी बटन दिखेंगे ✓" : "सभी एडवांस टूल्स फिर से दिख रहे हैं ✓");
+        });
+    }
+    const waOfferBtn = document.getElementById("btnShareWaOfferList");
+    if (waOfferBtn) {
+        waOfferBtn.addEventListener("click", () => {
+            const url = (document.getElementById("storeUrlInput").value || "").trim() || "https://himanshu-sharma-123.github.io/shiv-kirana/";
+            const inStock = inventory.filter(i => !i.hideOnline && (Number(i.stock) || 0) > 0);
+            const offers = inStock.filter(i => Number(i.mrp) > Number(i.price));
+            const listToShare = (offers.length ? offers : inStock).slice(0, 15);
+            let txt = `*🏪 ${shopName} — आज के ताज़ा रेट व ऑफर*\n`;
+            if (shopTagline) txt += `${shopTagline}\n`;
+            if (shopHours) txt += `🕒 समय: ${shopHours}\n`;
+            txt += `\n`;
+            listToShare.forEach((it, idx) => {
+                const mrpNum = Number(it.mrp) || 0;
+                const prNum = Number(it.price) || 0;
+                const mrpPart = mrpNum > prNum ? ` ~(MRP ₹${mrpNum.toFixed(0)})~` : "";
+                txt += `${idx + 1}. *${it.name}*: *₹${prNum.toFixed(0)}/${it.unit || 'pcs'}*${mrpPart}\n`;
+            });
+            txt += `\n🛒 घर बैठे ऑनलाइन ऑर्डर करने के लिए नीचे लिंक खोलें:\n${url}`;
+            try { navigator.clipboard.writeText(txt); } catch (e) {}
+            window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
+            showToast("आज की ऑफर/रेट लिस्ट तैयार है! WhatsApp पर शेयर करें ✓");
+        });
+    }
+
     if (safeGet('pos_darkMode', 'false') === 'true') {
         document.body.classList.add('dark-mode');
         const dmBtn = document.getElementById("btnDarkMode");
@@ -5042,7 +5158,7 @@
         };
         if (location.protocol === 'http:' || location.protocol === 'https:') {
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js').then(r => { if (r && r.update) r.update().catch(() => {}); }).catch(() => {});
             }
         } else {
             const mLink = document.querySelector('link[rel="manifest"]') || document.createElement("link");
@@ -6559,6 +6675,149 @@
         } else if (e.key === "Escape") {
             document.querySelectorAll(".modal.open").forEach(m => m.classList.remove("open"));
         }
+    });
+
+    function getUnifiedCustomerDirectory() {
+        const map = new Map();
+        const addEntry = (name, phone, addr) => {
+            const ph = normalizePhone(phone);
+            const nm = String(name || "").trim();
+            if (!ph && !nm) return;
+            const key = ph || ("name:" + nm.toLowerCase());
+            const existing = map.get(key);
+            if (!existing) {
+                map.set(key, { name: nm || "ग्राहक", phone: ph, address: String(addr || "").trim() });
+            } else {
+                if ((!existing.name || existing.name === "ग्राहक") && nm) existing.name = nm;
+                if (!existing.address && addr) existing.address = String(addr).trim();
+            }
+        };
+        (customers || []).forEach(c => addEntry(c.name, c.phone, c.address));
+        Object.entries(udharBook || {}).forEach(([k, u]) => addEntry((u && u.name) || k, (u && u.phone) || k, (u && u.address) || ""));
+        (onlineOrders || []).forEach(o => addEntry(o.customerName, o.customerPhone, o.address));
+        (salesLog || []).forEach(s => addEntry(s.customerName, s.customerPhone, ""));
+        return Array.from(map.values());
+    }
+
+    function renderCallCustomerMatches() {
+        const q = (document.getElementById("callCustSearchInput").value || "").trim().toLowerCase();
+        const box = document.getElementById("callCustMatches");
+        if (!q) { box.style.display = "none"; box.innerHTML = ""; return; }
+        const matches = getUnifiedCustomerDirectory().filter(c =>
+            c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q.replace(/\D/g, "") || q))
+        ).slice(0, 12);
+        if (matches.length === 0) {
+            box.style.display = "block";
+            box.innerHTML = '<div style="padding:8px 10px; font-size:12px; color:var(--muted);">कोई पुराना ग्राहक नहीं मिला — नीचे नाम व नंबर भरें।</div>';
+            return;
+        }
+        box.style.display = "block";
+        box.innerHTML = matches.map(c => `
+            <div class="list-row" data-pick-call-cust="${escapeHtml(c.phone || '')}" data-pick-name="${escapeHtml(c.name)}" data-pick-addr="${escapeHtml(c.address)}" style="cursor:pointer; padding:7px 10px;">
+                <div>
+                    <b style="font-size:12.5px;">${escapeHtml(c.name)}</b>
+                    <div style="font-size:11px; color:var(--muted);">${c.phone ? '📞 ' + escapeHtml(c.phone) : 'नंबर नहीं'}${c.address ? ' • ' + escapeHtml(c.address) : ''}</div>
+                </div>
+                <span style="font-size:11px; font-weight:700; color:var(--brand-dark);">चुनें →</span>
+            </div>
+        `).join('');
+    }
+
+    function renderPendingCallOrdersList() {
+        const box = document.getElementById("pendingCallOrdersList");
+        if (!box) return;
+        if (!callOrders || callOrders.length === 0) {
+            box.innerHTML = '<div style="font-size:11.5px; color:var(--muted);">अभी कोई कॉल बिल पेंडिंग नहीं है।</div>';
+            return;
+        }
+        box.innerHTML = callOrders.map((co, idx) => `
+            <div class="list-row" style="padding:6px 4px; font-size:12px;">
+                <div>
+                    <b>${escapeHtml(co.customerName)} (${escapeHtml(co.customerPhone)})</b>
+                    <div style="font-size:11px; color:var(--muted);">₹${Number(co.total || 0).toFixed(0)} • ${escapeHtml(co.itemsSummary || co.note || 'कॉल ऑर्डर')}</div>
+                </div>
+                <button type="button" class="outline" data-del-call-ord="${idx}" style="padding:4px 8px; font-size:11px; color:#dc2626; border-color:#fecaca;">❌ हटाएं</button>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById("btnOpenCallOrder").addEventListener("click", () => {
+        document.getElementById("callCustSearchInput").value = "";
+        document.getElementById("callCustMatches").style.display = "none";
+        const sumBox = document.getElementById("callCartSummary");
+        if (cart && cart.length > 0) {
+            const cartTot = cart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.quantity) || 1)), 0);
+            const namesTxt = cart.map(it => `${it.name} x${it.quantity}`).join(", ");
+            sumBox.style.display = "block";
+            sumBox.innerHTML = `🛒 <b>कार्ट के ${cart.length} सामान चुने गए:</b> ${escapeHtml(namesTxt)} (कुल ₹${cartTot.toFixed(0)})`;
+            document.getElementById("callOrderTotal").value = Math.round(cartTot);
+            if (!document.getElementById("callOrderNote").value.trim()) document.getElementById("callOrderNote").value = namesTxt.slice(0, 120);
+        } else {
+            sumBox.style.display = "none";
+        }
+        renderPendingCallOrdersList();
+        document.getElementById("callOrderModal").classList.add("open");
+    });
+
+    document.getElementById("callCustSearchInput").addEventListener("input", renderCallCustomerMatches);
+    document.getElementById("callCustMatches").addEventListener("click", e => {
+        const row = e.target.closest("[data-pick-call-cust]");
+        if (!row) return;
+        document.getElementById("callCustName").value = row.dataset.pickName || "";
+        document.getElementById("callCustPhone").value = row.dataset.pickCallCust || "";
+        document.getElementById("callCustAddr").value = row.dataset.pickAddr || "";
+        document.getElementById("callCustMatches").style.display = "none";
+        showToast("ग्राहक चुना गया ✓");
+    });
+
+    document.getElementById("pendingCallOrdersList").addEventListener("click", e => {
+        const btn = e.target.closest("[data-del-call-ord]");
+        if (!btn) return;
+        callOrders.splice(Number(btn.dataset.delCallOrd), 1);
+        saveData();
+        renderPendingCallOrdersList();
+        showToast("कॉल बिल हटाया गया");
+    });
+
+    document.getElementById("btnSendCallOrder").addEventListener("click", async () => {
+        const nm = (document.getElementById("callCustName").value || "").trim();
+        const ph = normalizePhone(document.getElementById("callCustPhone").value);
+        const addr = (document.getElementById("callCustAddr").value || "").trim();
+        const tot = Number(document.getElementById("callOrderTotal").value);
+        const note = (document.getElementById("callOrderNote").value || "").trim();
+        if (!nm) { showToast("कृपया ग्राहक का नाम लिखें"); return; }
+        if (ph.length !== 10) { showToast("कृपया सही 10 अंकों का मोबाइल नंबर लिखें"); return; }
+        if (isNaN(tot) || tot <= 0) { showToast("कृपया सही बिल राशि (₹) डालें"); return; }
+
+        const itemsCopy = (cart && cart.length > 0) ? JSON.parse(JSON.stringify(cart)) : [{ name: note || "कॉल ऑर्डर सामान", price: tot, unit: "pcs", quantity: 1 }];
+        const itemsSummary = (cart && cart.length > 0) ? cart.map(it => `${it.name} (${it.quantity})`).join(", ") : (note || "कॉल ऑर्डर सामान");
+        const callId = "CALL_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const co = {
+            callId,
+            customerName: nm,
+            customerPhone: ph,
+            address: addr || "दुकान से पिकअप / कॉल ऑर्डर",
+            items: itemsCopy,
+            itemsSummary,
+            note,
+            total: tot,
+            status: "awaiting_payment",
+            createdAtMs: Date.now(),
+            dateTime: new Date().toLocaleDateString("hi-IN") + " " + new Date().toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" })
+        };
+        callOrders = callOrders.filter(x => normalizePhone(x.customerPhone) !== ph);
+        callOrders.unshift(co);
+        if (!customers.some(c => normalizePhone(c.phone) === ph)) {
+            customers.unshift({ name: nm, phone: ph, address: addr });
+        }
+        cart = [];
+        updateCartDisplay();
+        await saveData();
+        renderPendingCallOrdersList();
+        document.getElementById("callOrderTotal").value = "";
+        document.getElementById("callOrderNote").value = "";
+        document.getElementById("callCartSummary").style.display = "none";
+        showToast(`${nm} (${ph}) के ऐप पर ₹${tot.toFixed(0)} का बिल व QR भेज दिया गया ✓`);
     });
 
     renderAll();

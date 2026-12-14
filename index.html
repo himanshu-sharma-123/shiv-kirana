@@ -267,6 +267,15 @@
 <main class="store-main">
     <!-- TAB 1: HOME (MEESHO DISCOVERY + DEALS + CATALOG) -->
     <section id="tab-home" class="tab-view active">
+        <div id="callBillAlertBanner" style="display:none; background:linear-gradient(135deg,#fef3c7,#fde68a); border:1.5px solid #f59e0b; border-radius:14px; padding:11px 13px; margin-bottom:10px; box-shadow:0 4px 14px rgba(245,158,11,0.16);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="min-width:0; flex:1;">
+                    <div id="callBillBannerTitle" style="font-size:13.5px; font-weight:800; color:#78350f;">🔔 दुकान से आपका कॉल ऑर्डर बिल तैयार है!</div>
+                    <div id="callBillBannerSub" style="font-size:12px; color:#92400e; margin-top:2px;"></div>
+                </div>
+                <button id="btnOpenCallBillPay" type="button" style="background:#059669; color:#fff; padding:8px 13px; border-radius:10px; font-size:12.5px; font-weight:800; white-space:nowrap;">💳 अभी UPI पे करें</button>
+            </div>
+        </div>
         <div id="homeClosedBanner" style="display:none; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; border-radius:12px; padding:9px 12px; font-size:12.5px; font-weight:800; margin-bottom:10px; text-align:center;">🔴 अभी दुकान बंद है — आप सामान देख सकते हैं, लेकिन ऑर्डर दुकान खुलने पर ही लिए जाएंगे।</div>
         <div id="storeMetaStrip" style="display:none; font-size:11.5px; color:var(--muted); background:#fff; border:1px solid var(--border); border-radius:10px; padding:7px 10px; margin-bottom:10px; gap:10px; flex-wrap:wrap; align-items:center;"></div>
         <div id="areaCheckWrap" style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:10px;">
@@ -605,7 +614,7 @@
 
         <div id="cartList" style="max-height:170px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; margin-bottom:10px;"></div>
 
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <div id="couponBoxWrap" style="display:flex; gap:6px; margin-bottom:10px;">
             <input type="text" id="couponInput" placeholder="कूपन कोड डालें (यदि मिला हो)" style="text-transform:uppercase; padding:8px 10px; font-size:12.5px;">
             <button id="btnApplyCoupon" type="button" class="outline" style="white-space:nowrap; padding:8px 12px; font-size:12px;">लगाएं</button>
             <button id="btnRemoveCoupon" type="button" class="outline" style="display:none; white-space:nowrap; padding:8px 10px; font-size:12px; color:#dc2626;" title="कूपन हटाएं">✕</button>
@@ -685,6 +694,34 @@
     </div>
 </div>
 
+<!-- MODAL: CALL ORDER BILL PAYMENT -->
+<div id="callBillPayModal" class="modal">
+    <div class="modal-content" style="max-width:440px;">
+        <div class="modal-head">
+            <h3>📞 कॉल ऑर्डर बिल पेमेंट</h3>
+            <button type="button" class="outline" data-close="callBillPayModal" style="padding:5px 10px;">✕</button>
+        </div>
+        <div id="callBillDetailsBox" style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:12.5px;"></div>
+        <div style="text-align:center; padding:10px; background:var(--brand-light); border:1px solid #a7f3d0; border-radius:12px; margin-bottom:10px;">
+            <p style="font-size:12px; font-weight:700; color:var(--brand-dark); margin-bottom:6px;">स्कैन करके UPI पेमेंट करें:</p>
+            <div id="callBillQrBox" style="background:#fff; padding:8px; border-radius:10px; display:inline-flex;"></div>
+            <p id="callBillQrSub" style="font-size:11.5px; color:#334155; font-weight:700; margin-top:4px;"></p>
+            <a id="btnCallBillUpiApp" href="#" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; padding:8px 14px; background:#059669; color:#fff; border-radius:9px; font-size:12px; font-weight:800; text-decoration:none;">📱 UPI ऐप से पे करें (GPay / PhonePe)</a>
+            <input type="text" id="callBillUtr" maxlength="16" placeholder="UTR / Ref के आखिरी 4-6 अंक (या नीचे स्क्रीनशॉट डालें)" style="margin-top:8px; text-align:center; font-size:12px;">
+            <div style="margin-top:8px;">
+                <input type="file" id="callBillShotInput" accept="image/*" style="display:none;">
+                <button id="btnPickCallBillShot" type="button" class="outline" style="width:100%; background:#fff; color:#065f46; border:1px dashed #10b981; font-size:12px; padding:8px 10px;">📸 पेमेंट का स्क्रीनशॉट डालें</button>
+                <div id="callBillShotPrevWrap" style="display:none; align-items:center; justify-content:center; gap:8px; margin-top:8px; background:#fff; padding:6px 8px; border-radius:9px; border:1px solid #a7f3d0;">
+                    <img id="callBillShotPrev" alt="UPI स्क्रीनशॉट" style="width:46px; height:46px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1;">
+                    <span style="font-size:11.5px; font-weight:700; color:#059669; flex:1; text-align:left;">✓ स्क्रीनशॉट जुड़ा</span>
+                    <button id="btnClearCallBillShot" type="button" class="outline" style="padding:4px 8px; font-size:11px; color:#dc2626; border-color:#fecaca;">✕ हटाएं</button>
+                </div>
+            </div>
+        </div>
+        <button id="btnSubmitCallBillPay" type="button" style="width:100%; padding:12px; font-size:14px;">✅ पेमेंट सबमिट करें</button>
+    </div>
+</div>
+
 <script>
 (function () {
     const CATEGORIES = ['सभी', 'किराना/दाल', 'डेयरी', 'तेल/घी', 'स्नैक्स', 'अन्य'];
@@ -694,7 +731,7 @@
     try {
         if (location.protocol === 'http:' || location.protocol === 'https:') {
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js').then(r => { if (r && r.update) r.update().catch(() => {}); }).catch(() => {});
             }
         } else {
             const link = document.querySelector('link[rel="manifest"]') || document.createElement('link');
@@ -976,6 +1013,7 @@
         }
 
         const loginBtn = document.getElementById('btnCustomerLogin');
+        if (typeof renderCallBillBanner === 'function') renderCallBillBanner();
         if (customerProfile && customerProfile.name) {
             loginBtn.textContent = '👤 ' + customerProfile.name.split(' ')[0];
             loginBtn.className = 'pill';
@@ -1722,6 +1760,11 @@
                 const pickHint = storeData.pickupEnabled !== false ? ' — या छोटे ऑर्डर के लिए "🏪 दुकान से पिकअप" चुनें।' : '।';
                 minWarnBox.textContent = `⚠️ होम डिलीवरी के लिए न्यूनतम ऑर्डर ₹${minOrd} है (₹${(minOrd - t.subTotal).toFixed(0)} और जोड़ें)${pickHint}`;
             } else minWarnBox.style.display = 'none';
+        }
+        const coupWrap = document.getElementById('couponBoxWrap');
+        if (coupWrap) {
+            const hasActiveCoupons = (Array.isArray(storeData.couponsList) && storeData.couponsList.length > 0) || (storeData.couponsHashes && Object.keys(storeData.couponsHashes).length > 0) || !!(storeData.couponCode && String(storeData.couponCode).trim()) || !!appliedCoupon;
+            coupWrap.style.display = hasActiveCoupons ? 'flex' : 'none';
         }
         const remCoupBtn = document.getElementById('btnRemoveCoupon');
         if (remCoupBtn) remCoupBtn.style.display = appliedCoupon ? 'inline-flex' : 'none';
@@ -2536,6 +2579,143 @@
         if (openModals.length > 0) openModals[openModals.length - 1].classList.remove('open');
     });
 
+    var activeCallBill = null;
+    var pendingCallBillShot = '';
+
+    function getMyPendingCallBill() {
+        const ph = normalizePhone((customerProfile && customerProfile.phone) || '');
+        if (ph.length !== 10 || !storeData.pendingCallOrders) return null;
+        const kh = publicTokenHash('call', ph);
+        const bill = kh ? storeData.pendingCallOrders[kh] : null;
+        if (!bill || !bill.callId) return null;
+        const paidIds = safeJson('cust_paid_call_ids', []);
+        if (Array.isArray(paidIds) && paidIds.includes(bill.callId)) return null;
+        return bill;
+    }
+
+    function renderCallBillBanner() {
+        const banner = document.getElementById('callBillAlertBanner');
+        if (!banner) return;
+        const bill = getMyPendingCallBill();
+        activeCallBill = bill;
+        if (!bill) { banner.style.display = 'none'; return; }
+        banner.style.display = 'block';
+        document.getElementById('callBillBannerTitle').textContent = `🔔 ${bill.customerName ? bill.customerName + ', ' : ''}आपका कॉल ऑर्डर बिल तैयार है — ₹${Number(bill.total || 0).toFixed(0)}`;
+        document.getElementById('callBillBannerSub').textContent = bill.itemsSummary ? `सामान: ${bill.itemsSummary}` : 'UPI से पेमेंट करने के लिए दाईं ओर बटन दबाएं';
+    }
+
+    const callShotInp = document.getElementById('callBillShotInput');
+    if (document.getElementById('btnPickCallBillShot') && callShotInp) {
+        document.getElementById('btnPickCallBillShot').addEventListener('click', () => callShotInp.click());
+    }
+    if (document.getElementById('btnClearCallBillShot') && callShotInp) {
+        document.getElementById('btnClearCallBillShot').addEventListener('click', () => {
+            pendingCallBillShot = '';
+            callShotInp.value = '';
+            document.getElementById('callBillShotPrevWrap').style.display = 'none';
+        });
+    }
+    if (callShotInp) {
+        callShotInp.addEventListener('change', () => {
+            const f = callShotInp.files && callShotInp.files[0];
+            if (!f) return;
+            const rdr = new FileReader();
+            rdr.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 640;
+                    const sc = Math.min(1, maxW / img.width);
+                    const cv = document.createElement('canvas');
+                    cv.width = Math.round(img.width * sc);
+                    cv.height = Math.round(img.height * sc);
+                    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                    pendingCallBillShot = cv.toDataURL('image/jpeg', 0.65);
+                    document.getElementById('callBillShotPrev').src = pendingCallBillShot;
+                    document.getElementById('callBillShotPrevWrap').style.display = 'flex';
+                    showToast('पेमेंट स्क्रीनशॉट जुड़ गया ✓');
+                };
+                img.src = rdr.result;
+            };
+            rdr.readAsDataURL(f);
+        });
+    }
+
+    document.getElementById('btnOpenCallBillPay').addEventListener('click', () => {
+        const bill = getMyPendingCallBill();
+        if (!bill) { renderCallBillBanner(); return; }
+        activeCallBill = bill;
+        const tot = Number(bill.total || 0);
+        document.getElementById('callBillDetailsBox').innerHTML = `
+            <div><b>ग्राहक:</b> ${escapeHtml(bill.customerName || customerProfile.name || '')} (${escapeHtml(customerProfile.phone || '')})</div>
+            ${bill.itemsSummary ? `<div style="margin-top:3px;"><b>सामान:</b> ${escapeHtml(bill.itemsSummary)}</div>` : ''}
+            <div style="margin-top:5px; font-size:15px; font-weight:800; color:var(--brand-dark);">कुल भुगतान: ₹${tot.toFixed(2)}</div>
+        `;
+        const box = document.getElementById('callBillQrBox'); box.innerHTML = '';
+        if (storeData.upiId && tot > 0) {
+            const uri = `upi://pay?pa=${encodeURIComponent(storeData.upiId)}&pn=${encodeURIComponent(storeData.shopName)}&am=${tot.toFixed(2)}&cu=INR`;
+            document.getElementById('btnCallBillUpiApp').href = uri;
+            document.getElementById('callBillQrSub').textContent = `${storeData.upiId} • ₹${tot.toFixed(2)}`;
+            try {
+                if (typeof window.qrcode === 'function') {
+                    const qr = window.qrcode(0, 'M'); qr.addData(uri); qr.make();
+                    box.innerHTML = qr.createSvgTag({ cellSize: 3.5, margin: 2 });
+                }
+            } catch (e) {}
+        } else {
+            document.getElementById('callBillQrSub').textContent = 'दुकान की UPI ID उपलब्ध नहीं है';
+        }
+        document.getElementById('callBillUtr').value = '';
+        pendingCallBillShot = '';
+        if (callShotInp) callShotInp.value = '';
+        document.getElementById('callBillShotPrevWrap').style.display = 'none';
+        document.getElementById('callBillPayModal').classList.add('open');
+    });
+
+    document.getElementById('btnSubmitCallBillPay').addEventListener('click', async () => {
+        const bill = activeCallBill || getMyPendingCallBill();
+        if (!bill) { document.getElementById('callBillPayModal').classList.remove('open'); return; }
+        const utrVal = (document.getElementById('callBillUtr').value || '').trim();
+        if (storeData.upiId && utrVal.length < 4 && !pendingCallBillShot) {
+            showToast('कृपया UPI पेमेंट के बाद स्क्रीनशॉट डालें या UTR के आखिरी 4-6 अंक लिखें');
+            return;
+        }
+        const tot = Number(bill.total || 0);
+        const orderObj = {
+            orderType: 'call',
+            callId: bill.callId,
+            customerName: bill.customerName || customerProfile.name || 'ग्राहक',
+            customerPhone: normalizePhone(customerProfile.phone),
+            address: customerProfile.address || 'कॉल ऑर्डर',
+            payMode: 'upi',
+            utr: utrVal,
+            upiScreenshot: pendingCallBillShot || '',
+            deliverySlot: 'कॉल ऑर्डर',
+            note: bill.note || '',
+            customerUid: window._storeAuthUid || '',
+            subTotal: tot, deliveryFee: 0, discount: 0, total: tot,
+            status: 'pending',
+            items: Array.isArray(bill.items) && bill.items.length ? bill.items : [{ name: bill.itemsSummary || 'कॉल ऑर्डर सामान', price: tot, unit: 'pcs', quantity: 1 }],
+            createdAtMs: Date.now(),
+            dateTime: new Date().toLocaleDateString('hi-IN') + ' ' + new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })
+        };
+        if (window._storeFirebase && window._storeFirebase.placeOrder) {
+            try {
+                const docId = await window._storeFirebase.placeOrder(shopCloudId, orderObj);
+                if (docId) orderObj.id = docId;
+            } catch (e) {}
+        }
+        const paidIds = safeJson('cust_paid_call_ids', []);
+        if (Array.isArray(paidIds) && !paidIds.includes(bill.callId)) {
+            paidIds.unshift(bill.callId);
+            safeSet('cust_paid_call_ids', JSON.stringify(paidIds.slice(0, 30)));
+        }
+        myOrders.unshift(orderObj);
+        safeSet('cust_orders', JSON.stringify(myOrders.slice(0, 30)));
+        document.getElementById('callBillPayModal').classList.remove('open');
+        renderCallBillBanner();
+        showToast('पेमेंट प्रूफ दुकान पर भेज दिया गया ✓');
+    });
+
     window._applyPublicCatalog = (data) => {
         if (!data || !Array.isArray(data.items)) return;
         storeData = {
@@ -2569,6 +2749,7 @@
             deliveryAreaNote: data.deliveryAreaNote || '',
             shopLat: data.shopLat || '',
             shopLng: data.shopLng || '',
+            pendingCallOrders: (data.pendingCallOrders && typeof data.pendingCallOrders === 'object') ? data.pendingCallOrders : {},
             maxDeliveryKm: data.maxDeliveryKm !== undefined ? Number(data.maxDeliveryKm) : 0,
             loyaltyRupeesPerPoint: data.loyaltyRupeesPerPoint !== undefined ? Number(data.loyaltyRupeesPerPoint) : 100,
             loyaltyPointValue: data.loyaltyPointValue !== undefined ? Number(data.loyaltyPointValue) : 1,
@@ -2586,6 +2767,7 @@
         };
         document.getElementById('liveBadge').textContent = '🟢 लाइव';
         renderStore();
+        if (typeof renderCallBillBanner === 'function') renderCallBillBanner();
     };
     window._getTrackableOrderIds = () => myOrders.filter(o => o.id && o.status !== 'delivered' && o.status !== 'cancelled').map(o => o.id);
     window._updateOrderStatusFromCloud = (orderId, status, cancelReason) => {
@@ -2599,6 +2781,7 @@
     };
 
     renderStore();
+    renderCallBillBanner();
 })();
 </script>
 <script type="module">
