@@ -1,0 +1,455 @@
+```html
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shiv Delivery">
+    <title>Shiv Kirana - डिलीवरी बॉय ऐप</title>
+    <link rel="manifest" href="./delivery-manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #059669;
+            --brand-dark: #047857;
+            --brand-light: #ecfdf5;
+            --bg: #f1f5f4;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; font-family: 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 36px; }
+        body.dark-mode { background: #0b1220; color: #e2e8f0; --card: #111827; --text: #f1f5f9; --muted: #94a3b8; --border: #1f2937; }
+
+        .app-header {
+            position: sticky; top: 0; z-index: 40;
+            background: rgba(255,255,255,0.94); backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        body.dark-mode .app-header { background: rgba(17,24,39,0.94); }
+        .header-inner {
+            max-width: 720px; margin: auto; padding: 10px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .brand-avatar { width: 38px; height: 38px; border-radius: 10px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--border); background: #059669; color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+        .brand-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .brand-titles h1 { font-size: 15.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .brand-titles p { font-size: 11px; color: var(--muted); }
+        .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+        .pill {
+            font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+            background: var(--brand-light); color: var(--brand-dark); border: 1px solid #a7f3d0;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .pill.offline { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+
+        .main-wrap { max-width: 720px; margin: auto; padding: 12px 14px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(15,23,42,0.04); }
+
+        button {
+            padding: 9px 14px; background: var(--brand); color: #fff; border: none; border-radius: 10px;
+            cursor: pointer; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        button:active { transform: scale(0.98); }
+        button.blue { background: #2563eb; }
+        button.outline { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+        input {
+            padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+            font-size: 13.5px; background: var(--card); color: var(--text); width: 100%;
+        }
+        input:focus { outline: none; border-color: var(--brand); }
+
+        .tabs-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .tab-btn { padding: 7px 12px; font-size: 12px; border-radius: 999px; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+        .tab-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+        .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+        .kpi-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+        .kpi-num { font-size: 18px; font-weight: 800; color: var(--brand-dark); }
+        body.dark-mode .kpi-num { color: #34d399; }
+        .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+        .order-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 10px; }
+        .order-card.out { border-color: #93c5fd; background: #eff6ff; }
+        body.dark-mode .order-card.out { background: #172554; border-color: #1d4ed8; }
+
+        .pay-box { padding: 8px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 800; margin: 8px 0; }
+        .pay-cod { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .pay-paid { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .pay-udhar { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+        .gate-overlay {
+            position: fixed; inset: 0; z-index: 100; background: rgba(15,23,42,0.86);
+            display: flex; align-items: center; justify-content: center; padding: 18px;
+        }
+        .gate-box { background: var(--card); border-radius: 18px; padding: 22px; max-width: 360px; width: 100%; text-align: center; }
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 200;
+            background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px;
+            font-size: 12.5px; font-weight: 700; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+        }
+    </style>
+</head>
+<body>
+
+<div id="deliveryGate" class="gate-overlay">
+    <div class="gate-box">
+        <div style="width:54px; height:54px; border-radius:14px; overflow:hidden; margin:0 auto 10px; border:1px solid var(--border); background:#059669; color:#fff; font-weight:800; font-size:18px; display:flex; align-items:center; justify-content:center;">SK</div>
+        <h2 style="font-size:17px; font-weight:800; margin-bottom:4px;">🛵 डिलीवरी बॉय लॉगिन</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">दुकान मालिक द्वारा दिया गया Delivery PIN डालें</p>
+        <input type="password" id="delivGatePinInput" maxlength="6" placeholder="Delivery PIN (डिफ़ॉल्ट: 1234)" style="text-align:center; font-size:16px; letter-spacing:4px; margin-bottom:10px;">
+        <button id="btnUnlockDeliv" type="button" style="width:100%; padding:11px; font-size:14px;">🔓 अंदर जाएं</button>
+        <p id="delivGateErr" style="font-size:12px; color:#dc2626; font-weight:700; margin-top:8px; min-height:16px;"></p>
+    </div>
+</div>
+
+<header class="app-header">
+    <div class="header-inner">
+        <div class="brand-row">
+            <div id="delivBrandAvatar" class="brand-avatar">SK</div>
+            <div class="brand-titles">
+                <h1 id="delivShopTitle">Shiv Kirana Delivery</h1>
+                <p>सिर्फ डिलीवरी ऑर्डर्स व लोकेशन</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <span id="delivCloudBadge" class="pill offline">⏳ जुड़ रहा है...</span>
+            <button id="btnDelivDark" type="button" class="outline" style="padding:6px 9px; font-size:12px;" title="थीम बदलें">🌙</button>
+            <button id="btnDelivLogout" type="button" class="outline" style="padding:6px 9px; font-size:12px;" title="लॉक करें">🔒</button>
+        </div>
+    </div>
+</header>
+
+<main class="main-wrap">
+    <div class="kpi-row">
+        <div class="kpi-box">
+            <div id="kpiReadyCnt" class="kpi-num">0</div>
+            <div class="kpi-lbl">📦 तैयार / पैक</div>
+        </div>
+        <div class="kpi-box">
+            <div id="kpiOutCnt" class="kpi-num" style="color:#2563eb;">0</div>
+            <div class="kpi-lbl">🛵 रास्ते में</div>
+        </div>
+        <div class="kpi-box">
+            <div id="kpiDoneToday" class="kpi-num" style="color:#059669;">0</div>
+            <div class="kpi-lbl">✅ आज डिलीवर</div>
+        </div>
+    </div>
+
+    <div style="display:flex; gap:7px; margin-bottom:10px;">
+        <input type="search" id="delivSearchInput" placeholder="🔍 ग्राहक का नाम, नंबर या पता खोजें...">
+        <button id="btnRefreshDeliv" type="button" class="outline" style="white-space:nowrap; padding:8px 12px;">🔄 रिफ्रेश</button>
+    </div>
+
+    <div class="tabs-row" id="delivFilterTabs">
+        <button type="button" data-dtab="all" class="tab-btn active">📋 सभी (<span id="cntAll">0</span>)</button>
+        <button type="button" data-dtab="ready" class="tab-btn">📦 तैयार (<span id="cntReady">0</span>)</button>
+        <button type="button" data-dtab="out" class="tab-btn">🛵 रास्ते में (<span id="cntOut">0</span>)</button>
+    </div>
+
+    <div id="delivOrdersList"></div>
+</main>
+
+<div id="delivToast" class="toast"></div>
+
+<script>
+(function () {
+    const shopCloudId = "kirana_shiv_store";
+    let activeTab = "all";
+    let activeOrders = [];
+    let locallyHandledIds = new Set();
+    let doneTodayCount = Number(localStorage.getItem("deliv_done_today_" + new Date().toDateString()) || 0);
+
+    function showToast(msg) {
+        const t = document.getElementById("delivToast");
+        t.textContent = msg;
+        t.style.display = "block";
+        clearTimeout(window._dtTimer);
+        window._dtTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    async function sha256Token(prefix, val) {
+        const clean = String(val || "").trim();
+        if (!clean) return "";
+        const salted = "PUB::" + shopCloudId + "::" + prefix + "::" + clean;
+        if (window.crypto && window.crypto.subtle) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salted));
+            return "s_" + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
+        }
+        let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+        for (let i = 0; i < salted.length; i++) {
+            const ch = salted.charCodeAt(i);
+            h1 = Math.imul(h1 ^ ch, 16777619);
+            h2 = Math.imul(h2 ^ ch, 2246822507);
+        }
+        return "p_" + ((h2 >>> 0).toString(36) + (h1 >>> 0).toString(36));
+    }
+
+    function setCloudBadge(txt, ok) {
+        const b = document.getElementById("delivCloudBadge");
+        b.textContent = txt;
+        b.className = "pill" + (ok ? "" : " offline");
+    }
+
+    if (localStorage.getItem("deliv_dark") === "true") {
+        document.body.classList.add("dark-mode");
+        document.getElementById("btnDelivDark").textContent = "☀️";
+    }
+    document.getElementById("btnDelivDark").addEventListener("click", () => {
+        const on = document.body.classList.toggle("dark-mode");
+        localStorage.setItem("deliv_dark", String(on));
+        document.getElementById("btnDelivDark").textContent = on ? "☀️" : "🌙";
+    });
+
+    const savedQueueId = localStorage.getItem("deliv_queue_id") || "";
+    if (savedQueueId) {
+        document.getElementById("deliveryGate").style.display = "none";
+    }
+
+    document.getElementById("btnDelivLogout").addEventListener("click", () => {
+        localStorage.removeItem("deliv_queue_id");
+        activeOrders = [];
+        renderOrders();
+        document.getElementById("delivGatePinInput").value = "";
+        document.getElementById("delivGateErr").textContent = "";
+        document.getElementById("deliveryGate").style.display = "flex";
+    });
+
+    document.getElementById("btnUnlockDeliv").addEventListener("click", async () => {
+        const pin = (document.getElementById("delivGatePinInput").value || "").trim();
+        const err = document.getElementById("delivGateErr");
+        if (pin.length < 4) { err.textContent = "कम से कम 4 अंकों का PIN डालें"; return; }
+        const qId = await sha256Token("deliv_queue_doc", pin);
+        if (window._delivBridge && window._delivBridge.checkQueue) {
+            const exists = await window._delivBridge.checkQueue(qId);
+            if (!exists) {
+                err.textContent = "गलत PIN या अभी एडमिन से कोई ऑर्डर सिंक नहीं हुआ है।";
+                return;
+            }
+        }
+        err.textContent = "";
+        localStorage.setItem("deliv_queue_id", qId);
+        document.getElementById("deliveryGate").style.display = "none";
+        if (window._delivBridge && window._delivBridge.subscribeQueue) {
+            window._delivBridge.subscribeQueue(qId);
+        }
+        showToast("डिलीवरी ऐप अनलॉक हो गया ✓");
+    });
+    document.getElementById("delivGatePinInput").addEventListener("keydown", e => {
+        if (e.key === "Enter") document.getElementById("btnUnlockDeliv").click();
+    });
+
+    function renderOrders() {
+        const q = (document.getElementById("delivSearchInput").value || "").trim().toLowerCase();
+        const visibleList = activeOrders.filter(o => !locallyHandledIds.has(o.id));
+        const readyCnt = visibleList.filter(o => o.status === "confirmed" || o.status === "packed").length;
+        const outCnt = visibleList.filter(o => o.status === "out").length;
+        document.getElementById("kpiReadyCnt").textContent = readyCnt;
+        document.getElementById("kpiOutCnt").textContent = outCnt;
+        document.getElementById("kpiDoneToday").textContent = doneTodayCount;
+        document.getElementById("cntAll").textContent = visibleList.length;
+        document.getElementById("cntReady").textContent = readyCnt;
+        document.getElementById("cntOut").textContent = outCnt;
+
+        let filtered = visibleList.filter(o => {
+            if (activeTab === "ready" && o.status === "out") return false;
+            if (activeTab === "out" && o.status !== "out") return false;
+            if (q) {
+                const hay = `${o.customerName || ""} ${o.customerPhone || ""} ${o.address || ""}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        const box = document.getElementById("delivOrdersList");
+        if (filtered.length === 0) {
+            box.innerHTML = '<div class="card" style="text-align:center; color:var(--muted); padding:28px 14px; font-size:13px;">🎉 अभी कोई पेंडिंग डिलीवरी ऑर्डर नहीं है!</div>';
+            return;
+        }
+
+        box.innerHTML = filtered.map(ord => {
+            const isOut = ord.status === "out";
+            const badge = isOut
+                ? '<span class="pill" style="background:#dbeafe; color:#1e40af; border-color:#93c5fd;">🛵 रास्ते में</span>'
+                : (ord.status === "packed"
+                    ? '<span class="pill">📦 पैक तैयार</span>'
+                    : '<span class="pill" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;">✅ कन्फर्म</span>');
+            const cleanTel = String(ord.customerPhone || "").replace(/\D/g, "");
+            const itemsTxt = (ord.items || []).map(i => `${escapeHtml(i.name)} × ${escapeHtml(i.quantity)}`).join(", ");
+            const tot = Number(ord.total || 0).toFixed(0);
+            let payHtml = `<div class="pay-box pay-cod">💵 ₹${tot} कैश लेना है (COD)</div>`;
+            if (ord.payMode === "upi") payHtml = `<div class="pay-box pay-paid">✅ ₹${tot} UPI से पहले पेमेंट हो चुका (पैसे नहीं लेने)</div>`;
+            else if (ord.payMode === "udhar") payHtml = `<div class="pay-box pay-udhar">📒 उधार खाता — ₹${tot} (पैसे नहीं लेने)</div>`;
+
+            const hasMap = ord.locationUrl && /^https:\/\/(maps\.google\.|www\.google\.com\/maps|maps\.app\.goo\.gl)/.test(String(ord.locationUrl));
+            return `
+                <div class="order-card ${isOut ? "out" : ""}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <div>
+                            <b style="font-size:15px;">${escapeHtml(ord.customerName || "ग्राहक")}</b>
+                            <div style="font-size:11.5px; color:var(--muted);">📞 ${escapeHtml(ord.customerPhone || "")}${ord.id ? " • #" + escapeHtml(String(ord.id).slice(-5)) : ""}</div>
+                        </div>
+                        ${badge}
+                    </div>
+                    <div style="font-size:12.5px; margin-bottom:6px;">📍 ${escapeHtml(ord.address || "पता उपलब्ध नहीं")}${ord.deliverySlot ? ` <span style="color:var(--muted);">(${escapeHtml(ord.deliverySlot)})</span>` : ""}</div>
+                    ${ord.note ? `<div style="font-size:12px; color:#b45309; margin-bottom:6px;">📝 <b>निर्देश:</b> ${escapeHtml(ord.note)}</div>` : ""}
+                    <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">🛒 ${itemsTxt || "सामान सूची"}</div>
+                    ${payHtml}
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                        ${cleanTel.length >= 10 ? `<a href="tel:${escapeHtml(cleanTel)}" style="padding:8px 12px; border:1px solid var(--border); border-radius:10px; text-decoration:none; color:var(--text); font-weight:700; font-size:12.5px; background:var(--card);">📞 कॉल</a>` : ""}
+                        ${hasMap ? `<a href="${escapeHtml(ord.locationUrl)}" target="_blank" rel="noopener noreferrer" style="padding:8px 12px; border:1px solid #bfdbfe; border-radius:10px; text-decoration:none; color:#1d4ed8; font-weight:700; font-size:12.5px; background:#eff6ff;">🗺️ मैप लोकेशन</a>` : ""}
+                        ${!isOut ? `<button type="button" class="blue" data-deliv-act="out" data-oid="${escapeHtml(ord.id)}" style="flex:1;">🛵 रास्ते में निकलें</button>` : ""}
+                        <button type="button" data-deliv-act="delivered" data-oid="${escapeHtml(ord.id)}" style="flex:1;">✅ डिलीवर हुआ</button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    document.getElementById("delivFilterTabs").addEventListener("click", e => {
+        const btn = e.target.closest("[data-dtab]");
+        if (!btn) return;
+        activeTab = btn.dataset.dtab;
+        document.querySelectorAll("#delivFilterTabs .tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderOrders();
+    });
+    document.getElementById("delivSearchInput").addEventListener("input", renderOrders);
+
+    document.getElementById("delivOrdersList").addEventListener("click", async e => {
+        const btn = e.target.closest("[data-deliv-act]");
+        if (!btn) return;
+        const oid = btn.dataset.oid;
+        const act = btn.dataset.delivAct;
+        const ord = activeOrders.find(o => o.id === oid);
+        if (!window._delivBridge || !ord || !ord.deliveryToken) {
+            showToast("ऑर्डर टोकन उपलब्ध नहीं — एडमिन से रिफ्रेश करवाएं");
+            return;
+        }
+        btn.disabled = true;
+        try {
+            await window._delivBridge.updateStatus(oid, act, ord.deliveryToken);
+            if (act === "delivered") {
+                locallyHandledIds.add(oid);
+                doneTodayCount++;
+                localStorage.setItem("deliv_done_today_" + new Date().toDateString(), String(doneTodayCount));
+                renderOrders();
+                showToast("ऑर्डर डिलीवर मार्क हो गया ✓");
+            } else {
+                ord.status = "out";
+                renderOrders();
+                showToast("स्टेटस 'रास्ते में' अपडेट हो गया 🛵");
+            }
+        } catch (err) {
+            showToast("अपडेट नहीं हो सका — इंटरनेट/Rules चेक करें");
+            btn.disabled = false;
+        }
+    });
+
+    document.getElementById("btnRefreshDeliv").addEventListener("click", () => {
+        const qId = localStorage.getItem("deliv_queue_id") || "";
+        if (qId && window._delivBridge && window._delivBridge.subscribeQueue) {
+            window._delivBridge.subscribeQueue(qId);
+        }
+        showToast("ताज़ा ऑर्डर्स चेक हो रहे हैं...");
+    });
+
+    window._onDeliveryQueueData = (data) => {
+        if (!data) return;
+        if (data.shopName) document.getElementById("delivShopTitle").textContent = data.shopName + " — Delivery";
+        activeOrders = (Array.isArray(data.orders) ? data.orders : []).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        setCloudBadge("☁️ लाइव", true);
+        renderOrders();
+    };
+    window._onDeliveryError = () => {
+        setCloudBadge("⚠️ ऑफलाइन / Rules", false);
+    };
+    try {
+        const av = document.getElementById("delivBrandAvatar");
+        if (av) av.innerHTML = `<img src="${"./icon-192.png"}" alt="Logo" onerror="this.parentElement.textContent='SK'">`;
+    } catch (e) {}
+    if ((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./delivery-sw.js', { scope: './delivery.html' }).catch(() => {});
+    }
+    renderOrders();
+})();
+</script>
+
+<script type="module">
+    const firebaseConfig = {
+        apiKey: "AIzaSyA8ViNzpvglxNy1frFNSUSLc2SN-iTFLK8",
+        authDomain: "kirana-shiv-store.firebaseapp.com",
+        projectId: "kirana-shiv-store",
+        storageBucket: "kirana-shiv-store.firebasestorage.app",
+        messagingSenderId: "311590217325",
+        appId: "1:311590217325:web:288bd36cfbc6b77dae4164",
+        measurementId: "G-RGK1CMRGNZ"
+    };
+    const shopCloudId = "kirana_shiv_store";
+    let unsubQueue = null;
+
+    async function startDeliveryFirebase() {
+        try {
+            const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js");
+            const { getFirestore, doc, getDoc, onSnapshot, updateDoc } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
+            const { getAuth, signInAnonymously } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
+
+            const existingDelivApp = getApps().find(a => a.name === "delivery");
+            const app = existingDelivApp || initializeApp(firebaseConfig, "delivery");
+            const db = getFirestore(app);
+            const auth = getAuth(app);
+            try { await signInAnonymously(auth); } catch (e) {}
+
+            function subscribeQueue(qId) {
+                if (!qId) return;
+                if (unsubQueue) { try { unsubQueue(); } catch (e) {} unsubQueue = null; }
+                unsubQueue = onSnapshot(doc(db, "delivery_queue", qId), snap => {
+                    if (snap.exists() && window._onDeliveryQueueData) {
+                        window._onDeliveryQueueData(snap.data());
+                    }
+                }, () => {
+                    if (window._onDeliveryError) window._onDeliveryError();
+                });
+            }
+
+            window._delivBridge = {
+                checkQueue: async (qId) => {
+                    try {
+                        const s = await getDoc(doc(db, "delivery_queue", qId));
+                        return s.exists();
+                    } catch (e) {
+                        return false;
+                    }
+                },
+                subscribeQueue,
+                updateStatus: (orderId, nextStatus, deliveryToken) => {
+                    const payload = nextStatus === "delivered"
+                        ? { status: "delivered", deliveredAtMs: Date.now(), deliveryToken }
+                        : { status: nextStatus, deliveryToken };
+                    return updateDoc(doc(db, "public_catalog", shopCloudId, "orders", orderId), payload);
+                }
+            };
+            const savedQ = localStorage.getItem("deliv_queue_id") || "";
+            if (savedQ) subscribeQueue(savedQ);
+        } catch (e) {
+            if (window._onDeliveryError) window._onDeliveryError();
+        }
+    }
+    startDeliveryFirebase();
+</script>
+</body>
+</html>
+```
