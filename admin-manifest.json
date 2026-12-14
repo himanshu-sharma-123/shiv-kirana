@@ -5,7 +5,7 @@
   "description": "दुकान बिलिंग, स्टॉक, उधार व ऑनलाइन ऑर्डर मैनेजमेंट",
   "lang": "hi",
   "start_url": "./admin.html",
-  "scope": "./",
+  "scope": "./admin.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f8fafc",

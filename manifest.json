@@ -5,7 +5,7 @@
   "description": "ताज़ा राशन • सीधे दुकान से होम डिलीवरी",
   "lang": "hi",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f8fafc",

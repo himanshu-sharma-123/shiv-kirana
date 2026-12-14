@@ -1033,6 +1033,15 @@
                         <input type="text" id="cashierNameInput" placeholder="उदा. राजू / Owner">
                     </div>
                 </div>
+                <div class="grid-2" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+                    <div>
+                        <label class="field-lbl" for="deliveryPinInput">🛵 Delivery Boy PIN (delivery.html)</label>
+                        <input type="password" id="deliveryPinInput" placeholder="डिफ़ॉल्ट: 1234" maxlength="6">
+                    </div>
+                    <div style="display:flex; align-items:flex-end;">
+                        <button id="btnSaveDeliveryPin" type="button" class="outline" style="width:100%;">🛵 Delivery PIN सेव करें</button>
+                    </div>
+                </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
                     <button id="btnSaveStaffPin" type="button" class="outline">👤 Staff PIN सेव करें</button>
                     <button id="btnTestSound" type="button" class="outline">🔔 साउंड टेस्ट</button>
@@ -2076,6 +2085,8 @@
     let lowStockLimit = Math.max(1, parseInt(safeGet('pos_lowStockLimit', '5'), 10) || 5);
     let fssaiNo = safeGet('pos_fssaiNo', '');
     let staffPinHash = safeGet('pos_staffPinHash', '');
+    let deliveryPinHash = safeGet('pos_deliveryPinHash', '');
+    let deliveryDocId = safeGet('pos_deliveryDocId', '');
     let cashierName = safeGet('pos_cashierName', '');
     let stockLog = safeJson('pos_stock_log_v1', []);
     let cartSlots = safeJson('pos_cart_slots_v1', null);
@@ -2439,6 +2450,8 @@
         safeSet('pos_categories', JSON.stringify(customCategories));
         safeSet('pos_fssaiNo', fssaiNo);
         safeSet('pos_staffPinHash', staffPinHash);
+        safeSet('pos_deliveryPinHash', deliveryPinHash);
+        safeSet('pos_deliveryDocId', deliveryDocId);
         safeSet('pos_cashierName', cashierName);
         safeSet('pos_stock_log_v1', JSON.stringify(stockLog.slice(0, 300)));
         cartSlots[activeCartSlot] = cart;
@@ -2620,6 +2633,7 @@
                         safeSet('pos_call_orders', JSON.stringify(callOrders));
                         saveData();
                     }
+                    if (typeof syncDeliveryQueueDoc === 'function') syncDeliveryQueueDoc();
                     if (prevIds !== null) {
                         const hasNewPending = list.some(o => o.status === 'pending' && !prevIds.has(o.id));
                         if (hasNewPending) {
@@ -3573,6 +3587,8 @@
         const cashEl = document.getElementById("cashierNameInput"); if (cashEl) cashEl.value = cashierName;
         const spEl = document.getElementById("staffPinInput");
         if (spEl) { spEl.value = ""; spEl.placeholder = staffPinHash ? "Staff PIN सेट है (बदलने के लिए नया डालें)" : "Staff PIN (4 अंक)"; }
+        const dpEl = document.getElementById("deliveryPinInput");
+        if (dpEl) { dpEl.value = ""; dpEl.placeholder = deliveryPinHash ? "Delivery PIN सेट है (बदलने के लिए नया डालें)" : "डिफ़ॉल्ट: 1234"; }
         const logoPrev = document.getElementById("shopLogoPreview");
         const logoClr = document.getElementById("btnClearShopLogo");
         if (shopLogo) { logoPrev.src = shopLogo; logoPrev.style.display = "block"; logoClr.style.display = "inline-flex"; }
@@ -4866,6 +4882,49 @@
         return `<span class="pill">${escapeHtml(st)}</span>`;
     }
 
+    async function syncDeliveryQueueDoc() {
+        if (!window._firebaseBridge || !window._firebaseBridge.saveDeliveryQueue) return;
+        try {
+            if (!deliveryDocId) {
+                deliveryDocId = (window.crypto && window.crypto.subtle)
+                    ? await sha256Token('deliv_queue_doc', '1234')
+                    : publicTokenHash('deliv_queue_doc', '1234');
+                safeSet('pos_deliveryDocId', deliveryDocId);
+            }
+            const active = [];
+            for (const o of (onlineOrders || [])) {
+                if (o.status === 'confirmed' || o.status === 'packed' || o.status === 'out') {
+                    let tok = o.deliveryToken || '';
+                    if (!tok && o.id && window._firebaseBridge.updateOrderStatus) {
+                        tok = 'dt_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+                        o.deliveryToken = tok;
+                        try { await window._firebaseBridge.updateOrderStatus(shopCloudId, o.id, o.status, '', { deliveryToken: tok }); } catch (e) {}
+                    }
+                    active.push({
+                        id: o.id,
+                        status: o.status,
+                        customerName: o.customerName || '',
+                        customerPhone: o.customerPhone || '',
+                        address: o.address || '',
+                        locationUrl: o.locationUrl || '',
+                        deliverySlot: o.deliverySlot || '',
+                        note: o.note || '',
+                        payMode: o.payMode || 'cod',
+                        total: Number(o.total || 0),
+                        items: Array.isArray(o.items) ? o.items.map(i => ({ name: i.name, quantity: i.quantity })) : [],
+                        deliveryToken: tok,
+                        createdAtMs: o.createdAtMs || 0
+                    });
+                }
+            }
+            await window._firebaseBridge.saveDeliveryQueue(deliveryDocId, {
+                shopName: shopName || 'Shiv Kirana Store',
+                updatedAtMs: Date.now(),
+                orders: active
+            });
+        } catch (e) {}
+    }
+
     function renderOnlineOrdersModal() {
         const box = document.getElementById("onlineOrdersList");
         const counts = { pending: 0, active: 0, delivered: 0, cancelled: 0, all: onlineOrders.length };
@@ -5157,9 +5216,7 @@
             icons: [{ src: "data:image/svg+xml," + svgIcon, sizes: "192x192", type: "image/svg+xml" }]
         };
         if (location.protocol === 'http:' || location.protocol === 'https:') {
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').then(r => { if (r && r.update) r.update().catch(() => {}); }).catch(() => {});
-            }
+            // Keep ./admin-manifest.json as isolated PWA manifest (do not register customer ./sw.js)
         } else {
             const mLink = document.querySelector('link[rel="manifest"]') || document.createElement("link");
             mLink.rel = "manifest";
@@ -5282,6 +5339,7 @@
             }
             if (window._firebaseBridge && window._firebaseBridge.updateOrderStatus && ord.id) {
                 try { await window._firebaseBridge.updateOrderStatus(shopCloudId, ord.id, st); } catch (err) {}
+            if (typeof syncDeliveryQueueDoc === "function") syncDeliveryQueueDoc();
             }
             if (stockChanged) saveData();
             else saveLocalOnly();
@@ -5323,6 +5381,7 @@
         window._pendingAdminCancelOrdIdx = null;
         if (window._firebaseBridge && window._firebaseBridge.updateOrderStatus && ord.id) {
             try { await window._firebaseBridge.updateOrderStatus(shopCloudId, ord.id, "cancelled", reason); } catch (err) {}
+            if (typeof syncDeliveryQueueDoc === "function") syncDeliveryQueueDoc();
         }
         saveLocalOnly();
         renderOnlineOrdersModal();
@@ -6221,8 +6280,8 @@
         }
     });
     document.getElementById("btnCopyRules").addEventListener("click", () => {
-        const ownerEm = (document.getElementById("authEmailInput") && document.getElementById("authEmailInput").value.trim()) || "YOUR_OWNER_EMAIL@gmail.com";
-        const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isOwner() {\n      return request.auth != null && request.auth.token.email == '${ownerEm}';\n    }\n    match /shops/{shopId} {\n      allow read, write: if isOwner();\n    }\n    match /public_catalog/{shopId} {\n      allow read: if true;\n      allow write: if isOwner();\n      match /orders/{orderId} {\n        allow create: if (request.auth == null || request.resource.data.customerUid == request.auth.uid)\n          && request.resource.data.total is number\n          && request.resource.data.total > 0\n          && request.resource.data.items is list\n          && request.resource.data.items.size() > 0\n          && request.resource.data.customerPhone is string\n          && request.resource.data.customerPhone.size() == 10\n          && request.resource.data.status == 'pending';\n        allow read: if isOwner() || (request.auth != null && resource.data.customerUid == request.auth.uid);\n        allow update: if isOwner() || (request.auth != null && resource.data.customerUid == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && request.resource.data.total == resource.data.total);\n        allow delete: if isOwner();\n      }\n    }\n  }\n}`;
+        const ownerEm = (document.getElementById("authEmailInput") && document.getElementById("authEmailInput").value.trim()) || "sharmahimanshu4787@gmail.com";
+        const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isOwner() {\n      return request.auth != null && request.auth.token.email == '${ownerEm}';\n    }\n    match /shops/{shopId} {\n      allow read, write: if isOwner();\n    }\n    match /delivery_queue/{queueId} {\n      allow get: if request.auth != null;\n      allow list: if false;\n      allow write: if isOwner();\n    }\n    match /public_catalog/{shopId} {\n      allow read: if true;\n      allow write: if isOwner();\n      match /orders/{orderId} {\n        allow get: if true;\n        allow list: if isOwner();\n        allow create: if request.resource.data.status == 'pending' && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.customerPhone is string;\n        allow update: if isOwner() || (resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) || (request.auth != null && resource.data.deliveryToken is string && resource.data.deliveryToken.size() >= 8 && request.resource.data.deliveryToken == resource.data.deliveryToken && resource.data.status in ['confirmed', 'packed', 'out'] && request.resource.data.status in ['out', 'delivered'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredAtMs', 'deliveryToken']));\n        allow delete: if isOwner();\n      }\n    }\n  }\n}`;
         const pre = document.getElementById("rulesPreviewBox");
         pre.textContent = rules;
         pre.style.display = pre.style.display === "block" ? "none" : "block";
@@ -7171,6 +7230,18 @@
         saveData();
         showToast("Staff PIN सेव हो गया ✓");
     });
+    const saveDelivBtn = document.getElementById("btnSaveDeliveryPin");
+    if (saveDelivBtn) saveDelivBtn.addEventListener("click", async () => {
+        const dp = (document.getElementById("deliveryPinInput").value || "").trim();
+        if (dp.length < 4) { showToast("कम से कम 4 अंकों का Delivery PIN डालें"); return; }
+        deliveryPinHash = (window.crypto && window.crypto.subtle) ? await sha256Token('delivery', dp) : publicTokenHash('delivery', dp);
+        deliveryDocId = (window.crypto && window.crypto.subtle) ? await sha256Token('deliv_queue_doc', dp) : publicTokenHash('deliv_queue_doc', dp);
+        document.getElementById("deliveryPinInput").value = "";
+        await saveData();
+        await syncDeliveryQueueDoc();
+        renderSetupFields();
+        showToast("Delivery Boy PIN सेव हो गया ✓");
+    });
     const testSoundBtn = document.getElementById("btnTestSound");
     if (testSoundBtn) testSoundBtn.addEventListener("click", () => { playOrderAlertSound(); playPosBeep('bill'); showToast("🔊 साउंड टेस्ट किया गया"); });
     const resetTestBtn = document.getElementById("btnResetTestBills");
@@ -7392,7 +7463,8 @@
             const { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, query, orderBy, limit, updateDoc } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
             const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
 
-            const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+            const existingAdminApp = getApps().find(a => a.name === "adminPos");
+            const app = existingAdminApp || initializeApp(firebaseConfig, "adminPos");
             if (location.protocol === "http:" || location.protocol === "https:") {
                 try {
                     const { getAnalytics } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js");
@@ -7421,7 +7493,12 @@
                         cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }, err => { if (onErr) onErr(err); });
                 },
-                updateOrderStatus: (shopId, orderId, status, cancelReason) => updateDoc(doc(db, "public_catalog", shopId || "kirana_shiv_store", "orders", orderId), cancelReason ? { status, cancelReason } : { status }),
+                updateOrderStatus: (shopId, orderId, status, cancelReason, extra) => {
+                    const patch = cancelReason ? { status, cancelReason } : { status };
+                    if (extra && typeof extra === "object") Object.assign(patch, extra);
+                    return updateDoc(doc(db, "public_catalog", shopId || "kirana_shiv_store", "orders", orderId), patch);
+                },
+                saveDeliveryQueue: (queueId, payload) => setDoc(doc(db, "delivery_queue", queueId), payload),
                 pull: async (shopId) => {
                     const snap = await getDoc(doc(db, "shops", shopId || "kirana_shiv_store"));
                     return snap.exists() ? snap.data() : null;
