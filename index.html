@@ -276,6 +276,13 @@
                 <button id="btnOpenCallBillPay" type="button" style="background:#059669; color:#fff; padding:8px 13px; border-radius:10px; font-size:12.5px; font-weight:800; white-space:nowrap;">💳 अभी UPI पे करें</button>
             </div>
         </div>
+        <div id="homeCallOrderBar" style="display:none; background:#fff; border:1px solid #a7f3d0; border-radius:12px; padding:8px 10px; margin-bottom:10px; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:800; color:#065f46;">📞 ऐप से ऑर्डर करने में दिक्कत? सीधे कॉल पर लिखवाएं:</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <a id="btnHomeCallOrder" href="#" style="display:inline-flex; align-items:center; gap:4px; padding:6px 11px; border-radius:9px; background:#059669; color:#fff; font-size:12px; font-weight:800; text-decoration:none;">📞 कॉल करें</a>
+                <a id="btnHomeWaOrder" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; padding:6px 10px; border-radius:9px; background:#25D366; color:#fff; font-size:12px; font-weight:800; text-decoration:none;">💬 WhatsApp</a>
+            </div>
+        </div>
         <div id="homeClosedBanner" style="display:none; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; border-radius:12px; padding:9px 12px; font-size:12.5px; font-weight:800; margin-bottom:10px; text-align:center;">🔴 अभी दुकान बंद है — आप सामान देख सकते हैं, लेकिन ऑर्डर दुकान खुलने पर ही लिए जाएंगे।</div>
         <div id="storeMetaStrip" style="display:none; font-size:11.5px; color:var(--muted); background:#fff; border:1px solid var(--border); border-radius:10px; padding:7px 10px; margin-bottom:10px; gap:10px; flex-wrap:wrap; align-items:center;"></div>
         <div id="areaCheckWrap" style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:10px;">
@@ -961,15 +968,24 @@
         const shopWa = normalizePhone(storeData.whatsappPhone);
         const callBtn = document.getElementById('btnCallShop');
         const waHelpBtn = document.getElementById('btnWaShopHelp');
+        const homeCallBar = document.getElementById('homeCallOrderBar');
+        const homeCallBtn = document.getElementById('btnHomeCallOrder');
+        const homeWaBtn = document.getElementById('btnHomeWaOrder');
         if (callBtn && waHelpBtn) {
             if (shopWa.length === 10) {
                 callBtn.href = 'tel:+91' + shopWa;
                 callBtn.style.display = 'inline-flex';
                 waHelpBtn.href = `https://wa.me/91${shopWa}?text=${encodeURIComponent('नमस्ते ' + storeData.shopName + ', मुझे ऑर्डर के बारे में सहायता चाहिए।')}`;
                 waHelpBtn.style.display = 'inline-flex';
+                if (homeCallBar && homeCallBtn && homeWaBtn) {
+                    homeCallBtn.href = 'tel:+91' + shopWa;
+                    homeWaBtn.href = `https://wa.me/91${shopWa}?text=${encodeURIComponent('नमस्ते ' + storeData.shopName + ', मुझे कॉल/व्हाट्सऐप पर ऑर्डर लिखवाना है।')}`;
+                    homeCallBar.style.display = 'flex';
+                }
             } else {
                 callBtn.style.display = 'none';
                 waHelpBtn.style.display = 'none';
+                if (homeCallBar) homeCallBar.style.display = 'none';
             }
         }
         const wBadge = document.getElementById('navWishBadge');
@@ -2798,11 +2814,12 @@
     const shopId = (urlShopId || 'kirana_shiv_store').replace(/[^a-zA-Z0-9_-]/g, '') || 'kirana_shiv_store';
 
     try {
-        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js");
+        const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js");
         const { getFirestore, doc, onSnapshot, collection, addDoc, updateDoc } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js");
         const { getAuth, signInAnonymously, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
 
-        const app = initializeApp(firebaseConfig);
+        const existingStoreApp = getApps().find(a => a.name === "storefront");
+        const app = existingStoreApp || initializeApp(firebaseConfig, "storefront");
         const db = getFirestore(app);
         const auth = getAuth(app);
 
