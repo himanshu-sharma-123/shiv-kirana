@@ -276,6 +276,13 @@
                 <button id="btnOpenCallBillPay" type="button" style="background:#059669; color:#fff; padding:8px 13px; border-radius:10px; font-size:12.5px; font-weight:800; white-space:nowrap;">💳 अभी UPI पे करें</button>
             </div>
         </div>
+        <div id="callBillPhoneLookupBar" style="display:none; background:#fffbeb; border:1px solid #fcd34d; border-radius:12px; padding:9px 11px; margin-bottom:10px;">
+            <div style="font-size:12px; font-weight:800; color:#92400e; margin-bottom:6px;">📞 कॉल पर ऑर्डर दिया है? अपना 10 अंकों का नंबर डालकर बिल व QR देखें:</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+                <input type="tel" id="callBillLookupPhone" maxlength="10" inputmode="numeric" placeholder="10 अंकों का मोबाइल नंबर..." style="flex:1; padding:7px 10px; border:1px solid #f59e0b; border-radius:8px; font-size:13px; background:#fff;">
+                <button id="btnCheckCallBillPhone" type="button" style="background:#d97706; color:#fff; padding:7px 12px; border-radius:8px; font-size:12.5px; font-weight:800; white-space:nowrap;">बिल देखें</button>
+            </div>
+        </div>
         <div id="homeCallOrderBar" style="display:none; background:#fff; border:1px solid #a7f3d0; border-radius:12px; padding:8px 10px; margin-bottom:10px; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
             <span style="font-size:12px; font-weight:800; color:#065f46;">📞 ऐप से ऑर्डर करने में दिक्कत? सीधे कॉल पर लिखवाएं:</span>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -2611,13 +2618,38 @@
 
     function renderCallBillBanner() {
         const banner = document.getElementById('callBillAlertBanner');
+        const lookupBar = document.getElementById('callBillPhoneLookupBar');
         if (!banner) return;
         const bill = getMyPendingCallBill();
         activeCallBill = bill;
-        if (!bill) { banner.style.display = 'none'; return; }
+        const hasAnyPending = !!(storeData.pendingCallOrders && Object.keys(storeData.pendingCallOrders).length > 0);
+        const savedPh = normalizePhone((customerProfile && customerProfile.phone) || '');
+        if (!bill) {
+            banner.style.display = 'none';
+            if (lookupBar) lookupBar.style.display = hasAnyPending ? 'block' : 'none';
+            return;
+        }
+        if (lookupBar) lookupBar.style.display = 'none';
         banner.style.display = 'block';
         document.getElementById('callBillBannerTitle').textContent = `🔔 ${bill.customerName ? bill.customerName + ', ' : ''}आपका कॉल ऑर्डर बिल तैयार है — ₹${Number(bill.total || 0).toFixed(0)}`;
         document.getElementById('callBillBannerSub').textContent = bill.itemsSummary ? `सामान: ${bill.itemsSummary}` : 'UPI से पेमेंट करने के लिए दाईं ओर बटन दबाएं';
+    }
+
+    if (document.getElementById('btnCheckCallBillPhone')) {
+        document.getElementById('btnCheckCallBillPhone').addEventListener('click', () => {
+            const ph = normalizePhone(document.getElementById('callBillLookupPhone').value);
+            if (ph.length !== 10) { showToast('कृपया सही 10 अंकों का मोबाइल नंबर डालें'); return; }
+            customerProfile = customerProfile || {};
+            customerProfile.phone = ph;
+            safeSet('cust_profile', JSON.stringify(customerProfile));
+            renderCallBillBanner();
+            const bill = getMyPendingCallBill();
+            if (bill) {
+                document.getElementById('btnOpenCallBillPay').click();
+            } else {
+                showToast('इस नंबर पर अभी कोई पेंडिंग कॉल बिल नहीं है');
+            }
+        });
     }
 
     const callShotInp = document.getElementById('callBillShotInput');
