@@ -6818,7 +6818,7 @@
             customers.unshift({ name: nm, phone: ph, address: addr });
         }
         cart = [];
-        updateCartDisplay();
+        updateFloatingCart();
         const syncedOk = await saveData();
         renderPendingCallOrdersList();
         document.getElementById("callOrderTotal").value = "";
