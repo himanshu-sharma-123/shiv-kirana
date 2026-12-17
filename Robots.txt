@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /index.html
+Allow: /$
+Disallow: /admin.html
+Disallow: /admin-manifest.json
+Disallow: /firestore-rules.txt
+Disallow: /firestore.rules
+​Sitemap: https://himanshu-sharma-123.github.io/shiv-kirana/sitemap.xml
